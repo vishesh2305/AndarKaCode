@@ -1,5 +1,6 @@
 // The pipeline as a cartoon metro line. At Build it splits into two tracks (Pages on the Windows GPU,
 // Backend on the Mac) that meet again at the Sync gate. The mascot rides to the current station.
+import React from "react";
 import { STATIONS, STATUS_WORDS } from "../stations.js";
 
 // Room above the top branch and below the bottom branch for two lines of labels each.
@@ -17,6 +18,18 @@ const POS = {
   wire: [750, MAIN_Y],
   verify: [855, MAIN_Y],
   ready: [955, MAIN_Y],
+};
+
+const STATION_COLORS = {
+  upload: "#4cc9f0",
+  read: "#b9a7ff",
+  plan: "#ffd166",
+  pages: "#4cc9f0",
+  backend: "#3ddc97",
+  sync: "#ff6b9a",
+  wire: "#ffd166",
+  verify: "#3ddc97",
+  ready: "#10b981",
 };
 
 const straight = (a, b) => `M${POS[a][0]} ${POS[a][1]} L${POS[b][0]} ${POS[b][1]}`;
@@ -70,8 +83,17 @@ function Mascot({ station, mood }) {
   const [x, y] = station === "pages" || station === "backend" ? [470, MAIN_Y] : [POS[station][0], POS[station][1] - 58];
   return (
     <g className="mascot-travel" style={{ transform: `translate(${x}px, ${y}px)` }} aria-hidden="true">
-      <g className={`mascot mascot-${mood}`}>
+      <g className={`mascot mascot-${mood}`} filter="url(#metro-sticker-drop)">
+        {/* Antenna with sunny yellow star */}
+        <line x1="0" y1="-15" x2="0" y2="-21" stroke="#1f2547" strokeWidth="2.5" />
+        <circle cx="0" cy="-22" r="3" fill="#ffd166" stroke="#1f2547" strokeWidth="1.8" />
+
         <rect x="-17" y="-15" width="34" height="30" rx="12" className="mascot-body" />
+        
+        {/* Blush cheeks */}
+        <ellipse cx="-10" cy="4" rx="2.5" ry="1.5" fill="#ff6b9a" opacity="0.6" />
+        <ellipse cx="10" cy="4" rx="2.5" ry="1.5" fill="#ff6b9a" opacity="0.6" />
+
         <g className="mascot-eyes">
           {mood === "worried" ? (
             <path d="M-9 -4 L-4 -1 L-9 2 M9 -4 L4 -1 L9 2" className="mascot-line" />
@@ -96,14 +118,34 @@ export function MetroLine({ status, selected, onSelect }) {
 
   return (
     <svg className="metro" viewBox={`0 0 1020 ${VIEW_HEIGHT}`} role="group" aria-label="Pipeline: where your project is now">
+      <defs>
+        {/* Hard offset sticker drop shadow */}
+        <filter id="metro-sticker-drop" x="-20%" y="-20%" width="150%" height="150%">
+          <feDropShadow dx="3" dy="3" stdDeviation="0" floodColor="#1f2547" floodOpacity="1" />
+        </filter>
+        <filter id="metro-station-pop" x="-30%" y="-30%" width="160%" height="160%">
+          <feDropShadow dx="2" dy="2" stdDeviation="0" floodColor="#1f2547" floodOpacity="1" />
+        </filter>
+      </defs>
+
+      {/* Decorative Junction Badges where split and join occur */}
+      <g opacity="0.85" aria-hidden="true">
+        <path d="M350 145 L358 137 M350 145 L358 153" stroke="#ffd166" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M590 145 L582 137 M590 145 L582 153" stroke="#b9a7ff" strokeWidth="2.5" strokeLinecap="round" />
+      </g>
+
+      {/* Metro tracks */}
       {TRACKS.map((t, i) => (
         <path key={i} d={t.d} className={`metro-track metro-track-${trackLook(t, stations)}`} />
       ))}
 
+      {/* Metro stations */}
       {Object.entries(POS).map(([id, [x, y]]) => {
         const s = stations[id];
         const info = STATIONS[id];
         const below = id !== "pages";
+        const accentColor = STATION_COLORS[id] || "#3ddc97";
+
         return (
           <g
             key={id}
@@ -117,8 +159,14 @@ export function MetroLine({ status, selected, onSelect }) {
             onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onSelect(id))}
           >
             <circle r="30" className="metro-hit" />
-            <circle r="23" className="metro-dot" />
+            <circle
+              r="23"
+              className="metro-dot"
+              filter="url(#metro-station-pop)"
+              style={s.status === "done" ? { fill: accentColor } : {}}
+            />
             <g className="metro-icon">{ICONS[id]}</g>
+
             {s.status === "done" && (
               <g transform="translate(17 -17)" className="metro-badge metro-badge-done">
                 <circle r="8" />
@@ -138,7 +186,8 @@ export function MetroLine({ status, selected, onSelect }) {
                 <path d="M0 -4 V1 M0 4 V4.2" />
               </g>
             )}
-            {/* Name first, then place, whether the labels sit below or above the station. */}
+
+            {/* Name first, then place */}
             <text y={below ? 48 : -54} className="metro-title">
               {info.title}
             </text>
