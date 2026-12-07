@@ -23,3 +23,7 @@ samples/mocks/results/
 
 # Backend generator test output
 builder-api/.generated/
+
+# Agent skill files (local only)
+.agents/
+skills-lock.json
