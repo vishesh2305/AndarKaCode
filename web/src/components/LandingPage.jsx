@@ -86,7 +86,11 @@ const Icons = {
   )
 };
 
-export function LandingPage({ onOpenStudio, onNewProject }) {
+export function LandingPage({ onOpenStudio, onNewProject, onOpenPresentation }) {
+  const scrollTo = (id) => (e) => {
+    e.preventDefault();
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  };
   // Live mock state in Hero
   const [searchTerm, setSearchTerm] = useState("");
   const [mockRows, setMockRows] = useState([
@@ -203,9 +207,14 @@ export function LandingPage({ onOpenStudio, onNewProject }) {
       </svg>
 
       {/* SINGLE UNIFIED TOP NAVIGATION BAR */}
-      <header className="landing-topbar">
+      <header className="landing-topbar" id="top">
         <div className="landing-wrap landing-topbar__inner">
-          <div className="landing-brand" onClick={onOpenStudio}>
+          <button
+            type="button"
+            className="landing-brand"
+            onClick={onOpenStudio}
+            style={{ background: "none", border: 0, padding: 0, font: "inherit" }}
+          >
             <svg className="brand-mascot" viewBox="-20 -18 40 36" aria-hidden="true" style={{ width: 34, height: 30 }}>
               <rect x="-17" y="-15" width="34" height="30" rx="12" />
               <circle cx="-6" cy="-2" r="2.6" />
@@ -214,14 +223,25 @@ export function LandingPage({ onOpenStudio, onNewProject }) {
             </svg>
             <span className="brand-name">AndarKaCode</span>
             <span className="brand-hindi" lang="hi">अंदर का कोड</span>
-          </div>
+          </button>
 
           <nav className="landing-topbar__links">
-            <a href="#pipeline" className="landing-topbar__link">The Metro Line</a>
-            <a href="#features" className="landing-topbar__link">What You Get</a>
+            <a href="#pipeline" onClick={scrollTo("pipeline")} className="landing-topbar__link">The Metro Line</a>
+            <a href="#features" onClick={scrollTo("features")} className="landing-topbar__link">What You Get</a>
           </nav>
 
-          <div className="landing-topbar__actions">
+          <div className="landing-topbar__actions" style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            {onOpenPresentation && (
+              <button
+                type="button"
+                className="landing-btn landing-btn--secondary"
+                style={{ padding: "8px 16px", fontSize: "0.95rem" }}
+                onClick={onOpenPresentation}
+              >
+                <Icons.Metro />
+                <span>Present</span>
+              </button>
+            )}
             <button
               type="button"
               className="landing-btn landing-btn--primary"
@@ -257,7 +277,7 @@ export function LandingPage({ onOpenStudio, onNewProject }) {
                   <Icons.Upload />
                   <span>Upload Screenshots &amp; Build</span>
                 </button>
-                <a href="#pipeline" className="landing-btn landing-btn--secondary">
+                <a href="#pipeline" onClick={scrollTo("pipeline")} className="landing-btn landing-btn--secondary">
                   <Icons.Metro />
                   <span>The Metro Line</span>
                 </a>
@@ -451,9 +471,12 @@ export function LandingPage({ onOpenStudio, onNewProject }) {
             <div>
               <h4 className="landing-footer__col-title">Navigation</h4>
               <ul className="landing-footer__links">
-                <li><a href="#pipeline" className="landing-footer__link">The Metro Line</a></li>
-                <li><a href="#features" className="landing-footer__link">What You Get</a></li>
-                <li><a href="#top" onClick={onOpenStudio} className="landing-footer__link">Open Studio</a></li>
+                <li><a href="#pipeline" onClick={scrollTo("pipeline")} className="landing-footer__link">The Metro Line</a></li>
+                <li><a href="#features" onClick={scrollTo("features")} className="landing-footer__link">What You Get</a></li>
+                <li><a href="#top" onClick={(e) => { e.preventDefault(); onOpenStudio(); }} className="landing-footer__link">Open Studio</a></li>
+                {onOpenPresentation && (
+                  <li><a href="#/present" onClick={(e) => { e.preventDefault(); onOpenPresentation(); }} className="landing-footer__link">Metro Presentation</a></li>
+                )}
               </ul>
             </div>
 
@@ -469,7 +492,7 @@ export function LandingPage({ onOpenStudio, onNewProject }) {
 
           <div className="landing-footer__bottom">
             <span>© AndarKaCode • Phase 1</span>
-            <span>Built with taste-skill neo-brutalism • Node 22</span>
+            <span>Evidence-driven app synthesis • Node 22</span>
           </div>
         </div>
       </footer>

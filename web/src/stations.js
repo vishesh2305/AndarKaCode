@@ -2,7 +2,7 @@
 // details(project, station) returns the live facts shown for this project.
 
 const short = (hash) => (hash ? hash.slice(0, 12) : "—");
-const secs = (s) => (s == null ? "—" : s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`);
+export const secs = (s) => (s == null ? "—" : s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`);
 const providerName = (p) => (p === "local" ? "local AI on the laptop" : p === "cloud" ? "Gemini (cloud backup)" : "—");
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;

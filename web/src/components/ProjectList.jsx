@@ -1,7 +1,4 @@
-// Your projects, newest first, with where each one is; and what memory holds (Step 14).
-import { useEffect, useState } from "react";
-import { api } from "../api.js";
-import { memoryWords } from "../stations.js";
+// Your projects, newest first, with where each one is.
 const STATE_WORDS = {
   UPLOADED: "Reading",
   CONTRACT_DRAFT: "Planning",
@@ -22,39 +19,6 @@ export function ago(date) {
   if (s < 3600) return `${Math.floor(s / 60)} min ago`;
   if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
   return `${Math.floor(s / 86400)} d ago`;
-}
-
-// Memory: how much earlier work is kept, and a way to forget it. Projects themselves are never touched.
-function MemoryBox({ refreshKey }) {
-  const [counts, setCounts] = useState(null);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    api.memory().then(setCounts, () => setCounts(null));
-  }, [refreshKey]);
-
-  async function clear() {
-    if (!window.confirm("Forget everything in memory? Your projects stay; new projects are built from scratch.")) return;
-    setBusy(true);
-    try {
-      await api.clearMemory();
-      setCounts(await api.memory());
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (!counts) return null;
-  const words = memoryWords(counts);
-  return (
-    <section className="memory-box" aria-label="Memory">
-      <h2>Memory</h2>
-      <p className="memory-count">{words}</p>
-      <p className="memory-hint">Work from Ready projects, reused when the same screenshot or button comes back.</p>
-      <button className="btn btn-quiet" disabled={busy || words === "nothing yet"} onClick={clear}>
-        {busy ? "Clearing…" : "Clear memory"}
-      </button>
-    </section>
-  );
 }
 
 export function ProjectList({ projects, selectedId, onSelect, onNew, creating }) {
@@ -84,7 +48,16 @@ export function ProjectList({ projects, selectedId, onSelect, onNew, creating })
                     fontSize: "0.72rem",
                     fontWeight: 800,
                     border: "1px solid var(--ink)",
-                    background: p.state === "READY" ? "var(--mint)" : p.state === "BUILDING" ? "var(--sunny)" : "var(--lilac)",
+                    background:
+                      p.state === "READY"
+                        ? "var(--mint)"
+                        : p.state === "BUILDING"
+                          ? "var(--sunny)"
+                          : p.state === "HELD"
+                            ? "#ffe5b4"
+                            : p.state === "NEEDS_ATTENTION" || p.state === "BLOCKED"
+                              ? "#ffccd5"
+                              : "var(--lilac)",
                     marginRight: 6
                   }}>
                     {STATE_WORDS[p.state] ?? p.state}
