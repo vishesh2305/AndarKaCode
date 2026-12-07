@@ -282,6 +282,25 @@ export function Pages({ project, pages, wired, onChange = () => {} }) {
           </button>
           <button
             role="radio"
+            aria-checked={view === "side-by-side"}
+            className={`chip${view === "side-by-side" ? " chip-on" : ""}`}
+            onClick={() => {
+              setView("side-by-side");
+              if (wired && !live.url && !live.starting) {
+                setLive((l) => ({ ...l, starting: true, error: null }));
+                api.startPreview(project.id).then(
+                  (preview) => setLive({ url: preview.url, credentials: preview.credentials, error: null, starting: false }),
+                  (err) => setLive({ url: null, credentials: null, error: err.message, starting: false })
+                );
+              }
+            }}
+            disabled={!ready.includes(page)}
+            title="Compare the original screenshot beside the generated app"
+          >
+            Side by side
+          </button>
+          <button
+            role="radio"
             aria-checked={view === "fix"}
             className={`chip chip-fix${view === "fix" ? " chip-on" : ""}`}
             onClick={() => setView("fix")}
@@ -304,20 +323,39 @@ export function Pages({ project, pages, wired, onChange = () => {} }) {
         />
       )}
 
-      {view === "live" && live.credentials && (
+      {(view === "live" || view === "side-by-side") && live.credentials && (
         <p className="live-note">
           Sign in with <code className="code">{live.credentials.email}</code> and password <code className="code">{live.credentials.password}</code>
         </p>
       )}
 
-      <div className="browser">
+      <div className={`browser${view === "side-by-side" ? " browser-split" : ""}`}>
         <div className="browser-bar" aria-hidden="true">
           <span />
           <span />
           <span />
-          {view === "live" && liveUrl && <span className="browser-address">{liveUrl}</span>}
+          {(view === "live" || view === "side-by-side") && liveUrl && <span className="browser-address">{liveUrl}</span>}
         </div>
-        {view === "fix" ? (
+        {view === "side-by-side" ? (
+          <div className="side-by-side">
+            <div className="side-pane">
+              <div className="side-pane-label">Original screenshot (Page {page})</div>
+              <div className="side-pane-shot">
+                <img src={api.screenshotUrl(project.id, page)} alt={`Original screenshot for page ${page}`} />
+              </div>
+            </div>
+            <div className="side-pane">
+              <div className="side-pane-label">{liveUrl ? "Live app" : "As built"}</div>
+              {liveUrl ? (
+                <iframe key={liveUrl} title={`Live page ${page}`} src={liveUrl} sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads" />
+              ) : ready.includes(page) ? (
+                <iframe key={`${project.contract?.hash}-${page}`} title={`Generated page ${page}`} src={api.pageUrl(project.id, page)} sandbox="allow-scripts" />
+              ) : (
+                <Empty text={`Page ${page} is still being built on the Windows GPU.`} />
+              )}
+            </div>
+          </div>
+        ) : view === "fix" ? (
           // The same sandbox as "As built"; its parts numbered and a picker added. It reloads after each fix.
           <iframe
             ref={frame}
@@ -346,6 +384,8 @@ export function Pages({ project, pages, wired, onChange = () => {} }) {
 
       {view === "fix" ? (
         <p className="muted">Each fix is checked before it is used (it must keep every button working, and can't add scripts), then the whole app is checked again.</p>
+      ) : view === "side-by-side" ? (
+        <p className="muted">Original screenshot on the left, {liveUrl ? "live working app" : "built page"} on the right.</p>
       ) : view === "built" ? (
         <p className="muted">A drawing only: the page as Laptop B drew it, with the screenshots' sample data. Its buttons don't save anything. Choose Live to use the working app.</p>
       ) : (

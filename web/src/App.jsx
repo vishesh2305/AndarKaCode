@@ -11,16 +11,59 @@ import { ProjectList, ago } from "./components/ProjectList.jsx";
 import { StationInfo } from "./components/StationInfo.jsx";
 import { Backend, Pages, Plan, Screenshots } from "./components/Tabs.jsx";
 import { SignIn } from "./components/SignIn.jsx";
+import { LandingPage } from "./components/LandingPage.jsx";
+import { MemoryWidget } from "./components/MemoryWidget.jsx";
+import { MetroPresentation } from "./components/MetroPresentation.jsx";
+import { ReadyCard } from "./components/ReadyCard.jsx";
 import { pipelineStatus } from "./pipeline.js";
 import { signInView } from "./sign-in.js";
 
 const TABS = ["Screenshots", "Plan", "Pages", "Backend"];
 
-// Links to a view: #/new, #/keys, #/p/<projectId>, #/p/<projectId>/<tab> (handy for bookmarking a demo view).
+const TAB_ICONS = {
+  Screenshots: (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 6 }}>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <circle cx="8.5" cy="8.5" r="1.5" />
+      <polyline points="21 15 16 10 5 21" />
+    </svg>
+  ),
+  Plan: (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 6 }}>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <polyline points="14 2 14 8 20 8" />
+      <line x1="16" y1="13" x2="8" y2="13" />
+      <line x1="16" y1="17" x2="8" y2="17" />
+    </svg>
+  ),
+  Pages: (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 6 }}>
+      <rect x="2" y="3" width="20" height="18" rx="3" />
+      <line x1="2" y1="8" x2="22" y2="8" />
+    </svg>
+  ),
+  Backend: (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 6 }}>
+      <polyline points="16 18 22 12 16 6" />
+      <polyline points="8 6 2 12 8 18" />
+    </svg>
+  ),
+};
+
+// Links to a view: #/signin, #/landing, #/present, #/new, #/keys, #/p/<projectId>, #/p/<projectId>/<tab>
 function readHash() {
-  const [, kind, id, tab] = window.location.hash.split("/");
+  const hash = window.location.hash;
+  const [, kind, id, tab] = hash.split("/");
   const named = TABS.find((t) => t.toLowerCase() === (tab ?? "").toLowerCase());
-  return { creating: kind === "new", keys: kind === "keys", selectedId: kind === "p" ? id ?? null : null, tab: named ?? "Screenshots" };
+  return {
+    signin: kind === "signin" || hash === "#signin" || hash === "#/signin",
+    landing: kind === "landing" || hash === "#landing" || hash === "#/landing",
+    present: kind === "present" || hash === "#present" || hash === "#/present",
+    creating: kind === "new",
+    keys: kind === "keys",
+    selectedId: kind === "p" ? id ?? null : null,
+    tab: named ?? "Screenshots"
+  };
 }
 const SETTLED = ["READY", "NEEDS_ATTENTION", "HELD", "BLOCKED"]; // Step 35: held and blocked wait for a person
 
@@ -43,7 +86,18 @@ function usePolling(load, ms, deps) {
 // Step 29: with sign-in on (AUTH=on), the sign-in screen until there is a session.
 export function App() {
   const [me, setMe] = useState(null);
+  const [previewSignIn, setPreviewSignIn] = useState(readHash().signin);
   const loadMe = useCallback(() => api.me().then(setMe, () => setMe({ auth: false, user: null })), []);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const h = readHash();
+      if (h.signin !== previewSignIn) setPreviewSignIn(h.signin);
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, [previewSignIn]);
+
   useEffect(() => {
     loadMe();
     window.addEventListener("signed-out", loadMe);
@@ -51,8 +105,22 @@ export function App() {
   }, [loadMe]);
 
   const view = signInView(me, window.location.search);
-  if (view.show === "loading") return <p className="empty">Loading…</p>;
-  if (view.show === "sign-in") return <SignIn view={view} />;
+  if (!previewSignIn && view.show === "loading") return <p className="empty">Loading…</p>;
+  if (previewSignIn || view.show === "sign-in") {
+    return (
+      <SignIn
+        view={view}
+        onBack={
+          view.show !== "sign-in"
+            ? () => {
+                setPreviewSignIn(false);
+                if (window.location.hash.includes("signin")) window.location.hash = "";
+              }
+            : undefined
+        }
+      />
+    );
+  }
   const signOut = () => api.signOut().finally(() => (window.history.replaceState(null, "", "/"), loadMe()));
   return <Builder user={view.user} onSignOut={signOut} />;
 }
@@ -61,6 +129,9 @@ function Builder({ user, onSignOut }) {
   const [health, setHealth] = useState(null);
   const [projects, setProjects] = useState([]);
   const initial = readHash();
+  const [showLanding, setShowLanding] = useState(initial.landing);
+  const [showPresent, setShowPresent] = useState(initial.present);
+  const [zoom, setZoom] = useState(false);
   const [selectedId, setSelectedId] = useState(initial.selectedId);
   const [creating, setCreating] = useState(initial.creating);
   const [showKeys, setShowKeys] = useState(initial.keys && Boolean(user)); // Step 31b
@@ -68,6 +139,16 @@ function Builder({ user, onSignOut }) {
   const [project, setProject] = useState(null);
   const [station, setStation] = useState(null); // null = follow the current station
   const [tab, setTab] = useState(initial.tab);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const h = readHash();
+      if (h.landing !== showLanding) setShowLanding(h.landing);
+      if (h.present !== showPresent) setShowPresent(h.present);
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, [showLanding, showPresent]);
 
   usePolling(() => api.health().then(setHealth, () => setHealth({ db: false, gateway: null })), 5000, []);
   usePolling(() => api.projects().then(setProjects), 4000, []);
@@ -79,11 +160,13 @@ function Builder({ user, onSignOut }) {
 
   // Open the newest project on first load; start with the upload form when there are none.
   useEffect(() => {
-    if (selectedId || creating) return;
+    if (selectedId || creating || showLanding || showPresent) return;
     if (projects.length) setSelectedId(projects[0].id);
-  }, [projects, selectedId, creating]);
+  }, [projects, selectedId, creating, showLanding, showPresent]);
 
   const select = useCallback((id) => {
+    setShowPresent(false);
+    setShowLanding(false);
     setShowKeys(false);
     setCreating(false);
     setSelectedId(id);
@@ -94,17 +177,85 @@ function Builder({ user, onSignOut }) {
 
   // Keep the address bar in step with what is shown.
   useEffect(() => {
-    const hash = showKeys ? "#/keys" : creating ? "#/new" : selectedId ? `#/p/${selectedId}/${tab.toLowerCase()}` : "";
+    const hash = showPresent
+      ? "#/present"
+      : showLanding
+        ? "#/landing"
+        : showKeys
+          ? "#/keys"
+          : creating
+            ? "#/new"
+            : selectedId
+              ? `#/p/${selectedId}/${tab.toLowerCase()}`
+              : "";
     if (hash && window.location.hash !== hash) window.history.replaceState(null, "", hash);
-  }, [showKeys, creating, selectedId, tab]);
+  }, [showPresent, showLanding, showKeys, creating, selectedId, tab]);
 
   const status = project ? pipelineStatus(project) : null;
   const shown = station ?? status?.current;
   const showForm = creating || (!selectedId && projects.length === 0);
 
+  const openStudio = () => {
+    setShowPresent(false);
+    setShowLanding(false);
+    window.location.hash = "";
+    if (!selectedId && projects.length) setSelectedId(projects[0].id);
+  };
+
+  const openNewProject = () => {
+    setShowPresent(false);
+    setShowLanding(false);
+    setShowKeys(false);
+    setCreating(true);
+    window.location.hash = "#/new";
+  };
+
+  const openPresentation = () => {
+    setShowLanding(false);
+    setShowPresent(true);
+    window.location.hash = "#/present";
+  };
+
+  if (showPresent) {
+    return (
+      <MetroPresentation
+        onExit={openStudio}
+        onOpenStudio={openStudio}
+        onNewProject={openNewProject}
+      />
+    );
+  }
+
+  if (showLanding) {
+    return (
+      <>
+        {showReport && <ReportProblem projectId={selectedId} onClose={() => setShowReport(false)} />}
+        <LandingPage
+          onOpenStudio={openStudio}
+          onNewProject={openNewProject}
+          onOpenPresentation={openPresentation}
+        />
+      </>
+    );
+  }
+
   return (
-    <div className="app">
-      <Header health={health} user={user} onSignOut={onSignOut} onKeys={() => setShowKeys(true)} onReport={() => setShowReport(true)} />
+    <div className={`app${zoom ? " app--zoom" : ""}`}>
+      <Header
+        health={health}
+        user={user}
+        onSignOut={onSignOut}
+        onKeys={() => setShowKeys(true)}
+        onReport={() => setShowReport(true)}
+        onToggleLanding={() => {
+          setShowPresent(false);
+          setShowLanding(true);
+          window.location.hash = "#/landing";
+        }}
+        onOpenPresentation={openPresentation}
+        zoom={zoom}
+        onToggleZoom={() => setZoom((z) => !z)}
+      />
       {showReport && <ReportProblem projectId={selectedId} onClose={() => setShowReport(false)} />}
       <div className="layout">
         <ProjectList projects={projects} selectedId={selectedId} onSelect={select} onNew={() => (setShowKeys(false), setCreating(true))} creating={showForm} />
@@ -128,15 +279,18 @@ function Builder({ user, onSignOut }) {
                     </p>
                   </div>
                   <div className="download">
-                    {project.state === "READY" ? (
-                      <a className="btn btn-download" href={api.downloadUrl(project.id)} download>
-                        Download app (.zip)
-                      </a>
-                    ) : (
-                      <span className="btn btn-download btn-disabled" aria-disabled="true" title="Available once every check passes">
-                        Download app (.zip)
-                      </span>
-                    )}
+                    <div className="download-row">
+                      {project.state === "READY" ? (
+                        <a className="btn btn-download" href={api.downloadUrl(project.id)} download>
+                          Download app (.zip)
+                        </a>
+                      ) : (
+                        <span className="btn btn-download btn-disabled" aria-disabled="true" title="Available once every check passes">
+                          Download app (.zip)
+                        </span>
+                      )}
+                      <MemoryWidget refreshKey={project ? `${project.id}:${project.state}` : "empty"} />
+                    </div>
                     {status.canDownloadAnyway && (
                       <a className="download-anyway" href={api.downloadUrl(project.id, { anyway: true })} download>
                         Download anyway, with the check report
@@ -154,6 +308,8 @@ function Builder({ user, onSignOut }) {
                   </p>
                 )}
 
+                <ReadyCard project={project} status={status} onOpenLive={() => setTab("Pages")} />
+
                 <div className="metro-wrap">
                   <MetroLine status={status} selected={shown} onSelect={setStation} />
                 </div>
@@ -161,8 +317,16 @@ function Builder({ user, onSignOut }) {
 
                 <div className="tabs" role="tablist" aria-label="Project views">
                   {TABS.map((t) => (
-                    <button key={t} role="tab" aria-selected={tab === t} className={`tab${tab === t ? " tab-on" : ""}`} onClick={() => setTab(t)}>
-                      {t}
+                    <button
+                      key={t}
+                      role="tab"
+                      aria-selected={tab === t}
+                      className={`tab${tab === t ? " tab-on" : ""}`}
+                      onClick={() => setTab(t)}
+                      style={{ display: "inline-flex", alignItems: "center" }}
+                    >
+                      {TAB_ICONS[t]}
+                      <span>{t}</span>
                     </button>
                   ))}
                 </div>

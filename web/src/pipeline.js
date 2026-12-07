@@ -148,3 +148,20 @@ export function pipelineStatus(project, now = Date.now()) {
 
   return { stations, current, error: project.error ?? null, review, canDownloadAnyway: state === "NEEDS_ATTENTION" && Boolean(report) };
 }
+
+// B3 Ready card: concise summary once the app passes every check.
+export function readySummary(project, status) {
+  if (!project || project.state !== "READY" || !status) return null;
+  const checks = status.stations?.verify?.checks ?? [];
+  const passed = checks.filter((c) => c.status === "pass").length;
+  const builtIn = status.stations?.ready?.builtIn;
+  const pagesCount = project.screenshots?.length || 1;
+  const costText = project.mode === "local" ? "₹0 (local models)" : project.mode === "cloud" ? "Cloud (Gemini)" : "Auto (Local + Cloud)";
+  return {
+    builtIn,
+    passed,
+    totalChecks: checks.length,
+    pagesCount,
+    costText,
+  };
+}
