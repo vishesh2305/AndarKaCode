@@ -23,6 +23,11 @@ export const api = {
   projects: () => fetch("/api/projects").then(json),
   samples: () => fetch("/api/samples").then(json), // "Try a sample" on the upload screen
   project: (id) => fetch(`/api/projects/${id}`).then(json),
+  // Step 57: manage a build.
+  rename: (id, name) => send("PATCH", `/api/projects/${id}`, { name }).then(json),
+  remove: (id) => send("DELETE", `/api/projects/${id}`).then((res) => (res.ok ? null : json(res))),
+  stop: (id) => send("POST", `/api/projects/${id}/stop`).then(json),
+  retry: (id) => send("POST", `/api/projects/${id}/retry`).then(json),
   files: (id) => fetch(`/api/projects/${id}/files`).then(json),
   fileContent: (id, path) =>
     fetch(`/api/projects/${id}/files/content?path=${encodeURIComponent(path)}`).then(async (res) => {

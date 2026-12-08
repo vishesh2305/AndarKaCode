@@ -2366,3 +2366,103 @@ a {
 .app--zoom .metro-wrap {
   padding: 16px;
 }
+
+/* ---------- Step 57: search, rename/delete, build timer + Stop, problem card + Retry ---------- */
+
+.project-search {
+  width: 100%;
+  margin-bottom: 0.9rem;
+  padding: 0.55rem 0.75rem;
+  border: var(--line);
+  border-radius: 12px;
+  font: 400 0.95rem var(--body);
+  color: var(--ink);
+  background: var(--white);
+}
+
+.project-title-row,
+.rename-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.project-title-row h1 {
+  margin-right: 0.25rem;
+}
+
+.rename-form input {
+  min-width: 14rem;
+  padding: 0.5rem 0.75rem;
+  border: var(--line);
+  border-radius: 12px;
+  font: 700 1.3rem var(--display);
+  color: var(--ink);
+}
+
+.btn-small {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.85rem;
+}
+
+.btn-danger:not(:disabled) {
+  background: #ffe3ec;
+}
+
+.build-bar,
+.problem-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 18px;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  box-shadow: var(--pop);
+}
+
+.build-bar {
+  background: #fff8e1;
+}
+
+.problem-card {
+  align-items: flex-start;
+  background: #ffe3ec;
+}
+
+.problem-card h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.15rem;
+}
+
+.problem-card ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.problem-card details {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.problem-card code {
+  display: block;
+  margin-top: 0.3rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--mono);
+}
+
+.problem-card-text {
+  flex: 1 1 20rem;
+}
+
+.build-bar-error {
+  flex-basis: 100%;
+  margin: 0.4rem 0 0;
+  color: #b00030;
+  font-weight: 700;
+}

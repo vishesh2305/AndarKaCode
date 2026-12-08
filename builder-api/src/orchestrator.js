@@ -58,7 +58,15 @@ const active = new Set(); // projects this process is building now (its own seco
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const short = (hash) => hash?.slice(0, 12);
 
+// Step 57: the words a stopped build shows (web/src/build.js STOPPED must match). POST /api/projects/:id/stop
+// sets them; the run ends at its next step (setState), and a retry or a spec edit moves the state on.
+export const STOPPED = "Stopped by you. Press Retry to go on: finished parts are kept.";
+class Stopped extends Error {}
+
 async function setState(project, state, error) {
+  // A person stopped (or deleted) the project meanwhile: this run ends here, and what they saw stays.
+  const now = await Project.findById(project._id, { state: 1, error: 1 }).lean();
+  if (!now || (now.state === "NEEDS_ATTENTION" && now.error === STOPPED)) throw new Stopped();
   project.state = state;
   project.error = error;
   await project.save();
@@ -457,7 +465,12 @@ async function run(projectId) {
     if (["CONTRACT_DRAFT", "BUILDING"].includes(project.state)) await buildStage(project._id);
     if (["SYNCED", "INTEGRATING", "VERIFYING"].includes((await Project.findById(projectId)).state)) await verifyStage(project._id);
   } catch (err) {
-    await setState(await Project.findById(projectId), "NEEDS_ATTENTION", err.message.slice(0, 500));
+    if (err instanceof Stopped) return void log.info("stopped by a person", { project: projectId.toString() });
+    const now = await Project.findById(projectId);
+    if (!now) return; // deleted meanwhile (Step 57)
+    await setState(now, "NEEDS_ATTENTION", err.message.slice(0, 500)).catch((e) => {
+      if (!(e instanceof Stopped)) throw e;
+    });
   }
 }
 

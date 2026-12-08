@@ -70,6 +70,8 @@ export function NewProject({ onCreated }) {
   }
 
   async function build() {
+    // Step 57: ask once, on this click, so we can say when the build ends while you are in another tab.
+    if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
     setBusy(true);
     setError(null);
     try {
