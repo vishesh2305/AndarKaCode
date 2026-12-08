@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import express from "express";
 import mongoose from "mongoose";
 import multer from "multer";
@@ -21,12 +21,12 @@ import { Job } from "./models/job.js";
 import { Project } from "./models/project.js";
 import path from "node:path";
 import { contractHash } from "../../shared/hash.mjs";
-import { currentContract, resumeAll, startPipeline, stopBuilding } from "./orchestrator.js";
+import { currentContract, resumeAll, startPipeline, stopBuilding, STOPPED } from "./orchestrator.js";
 import { dHash } from "./memory/dhash.js";
 import { forgetAll, memoryCounts } from "./memory/index.js";
 import { checkSpec } from "./spec/check.js";
 import { appArchive, listAppFiles, safeAppPath, slug } from "./package-app.js";
-import { REPO_ROOT, saveScreenshot, sha256, shrinkScreenshot } from "./storage.js";
+import { REPO_ROOT, RUNS_DIR, saveScreenshot, sha256, shrinkScreenshot } from "./storage.js";
 import os from "node:os";
 import { randomUUID } from "node:crypto";
 import { requestPreview, requestStop, waitPreview } from "./preview-queue.js";
@@ -216,6 +216,56 @@ app.get("/api/projects/:id", async (req, res) => {
     Job.find({ projectId: project._id }).sort({ createdAt: 1 }),
   ]);
   res.json({ ...project.toJSON(), contract, jobs });
+});
+
+// Step 57: a person manages their builds. A build is running in these states (a region fix, REPAIRING, has Undo).
+const RUNNING = ["UPLOADED", "CONTRACT_DRAFT", "BUILDING", "SYNCED", "INTEGRATING", "VERIFYING"];
+
+app.patch("/api/projects/:id", async (req, res) => {
+  const project = await findProject(req);
+  if (!project) return res.status(404).json({ error: "No such project" });
+  const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+  if (!name || name.length > 100) return res.status(400).json({ error: "A name needs 1 to 100 characters" });
+  // timestamps off: a ready project's updatedAt stands for when it was built (web/src/build.js buildTiming)
+  await Project.updateOne({ _id: project._id }, { $set: { name } }, { timestamps: false });
+  res.json({ ...project.toJSON(), name });
+});
+
+// Stop: NEEDS_ATTENTION at once; the run ends at its next step (orchestrator.js setState). Work already under
+// way (a page on Laptop B) still finishes and is kept for Retry.
+app.post("/api/projects/:id/stop", async (req, res) => {
+  const project = await findProject(req);
+  if (!project) return res.status(404).json({ error: "No such project" });
+  const stopped = await Project.findOneAndUpdate({ _id: project._id, state: { $in: RUNNING } }, { $set: { state: "NEEDS_ATTENTION", error: STOPPED } }, { returnDocument: "after" });
+  if (!stopped) return res.status(409).json({ error: `Nothing to stop: it isn't building (${project.state})` });
+  res.json(stopped);
+});
+
+// Retry: from the step that stopped or failed. A page or backend already done for the current spec is reused
+// (orchestrator.js frontendBranch/backendBranch), so BUILDING goes straight on to whatever is missing, then Check.
+app.post("/api/projects/:id/retry", async (req, res) => {
+  const project = await findProject(req);
+  if (!project) return res.status(404).json({ error: "No such project" });
+  const state = project.currentContractVersion > 0 ? "BUILDING" : "UPLOADED"; // no spec yet: read the screenshots again
+  const retried = await Project.findOneAndUpdate({ _id: project._id, state: "NEEDS_ATTENTION" }, { $set: { state }, $unset: { error: 1 } }, { returnDocument: "after" });
+  if (!retried) return res.status(409).json({ error: `Only a project that needs attention can be retried (${project.state})` });
+  startPipeline(project._id);
+  res.status(202).json(retried);
+});
+
+// Delete: not while it builds (or a stopped run is still ending: it holds the lease), nor while under review.
+app.delete("/api/projects/:id", async (req, res) => {
+  const project = await findProject(req);
+  if (!project) return res.status(404).json({ error: "No such project" });
+  if (underReview(project, res)) return;
+  if ([...RUNNING, "REPAIRING"].includes(project.state) || project.lease?.until > new Date())
+    return res.status(409).json({ error: "It is still building: press Stop, then delete it once the step under way ends" });
+  await requestStop(project.id); // its live preview, if any
+  previewWorker?.wake();
+  await Promise.all([Job.deleteMany({ projectId: project._id }), Contract.deleteMany({ projectId: project._id }), Project.deleteOne({ _id: project._id })]);
+  await rm(path.join(RUNS_DIR, project.id), { recursive: true, force: true });
+  await audit("project.delete", { actor: actorOf(req), workspaceId: project.workspaceId, target: { kind: "project", id: project.id }, details: { name: project.name } });
+  res.status(204).end();
 });
 
 app.get("/api/projects/:id/contract", async (req, res) => {

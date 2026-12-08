@@ -1,6 +1,6 @@
 // AndarKaCode UI: projects on the left; for the selected one, the metro line, how the current
 // station works, and four views (screenshots, plan, pages, backend). Polls the Builder API.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import { Header } from "./components/Header.jsx";
 import { Keys } from "./components/Keys.jsx";
@@ -14,6 +14,8 @@ import { SignIn } from "./components/SignIn.jsx";
 import { LandingPage } from "./components/LandingPage.jsx";
 import { MemoryWidget } from "./components/MemoryWidget.jsx";
 import { ReadyCard } from "./components/ReadyCard.jsx";
+import { BuildBar, ProjectTitle } from "./components/BuildBar.jsx";
+import { finishedNow, pageTitle } from "./build.js";
 import { pipelineStatus } from "./pipeline.js";
 import { signInView } from "./sign-in.js";
 
@@ -170,6 +172,40 @@ function Builder({ user, onSignOut }) {
     setTab("Screenshots");
   }, []);
 
+  // Step 57: a build that ends while you are in another tab shows in this tab's title (until you come back),
+  // and as a notification if you allowed them (asked when you press Build).
+  const lastLook = useRef(null);
+  const [unseen, setUnseen] = useState([]);
+  useEffect(() => {
+    const ended = finishedNow(lastLook.current, projects);
+    lastLook.current = projects;
+    if (!ended.length || !document.hidden) return;
+    setUnseen((u) => [...u, ...ended]);
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    for (const e of ended) {
+      const note = new Notification(e.outcome === "ready" ? `${e.name} is ready` : `${e.name} needs attention`, {
+        body: e.outcome === "ready" ? "Every check passed: open it, or download the app." : "Open it to see what went wrong, and Retry.",
+        tag: e.id,
+      });
+      note.onclick = () => (window.focus(), select(e.id), note.close());
+    }
+  }, [projects, select]);
+  useEffect(() => {
+    const back = () => !document.hidden && setUnseen([]);
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, []);
+  useEffect(() => {
+    document.title = pageTitle({ projects, unseen });
+  }, [projects, unseen]);
+
+  const reload = () => Promise.all([api.project(selectedId).then(setProject), api.projects().then(setProjects)]);
+  const deleted = (id) => {
+    setProjects((ps) => ps.filter((p) => p.id !== id)); // first, so the newest one left is opened, not this one
+    setSelectedId(null);
+    setProject(null);
+  };
+
   // Keep the address bar in step with what is shown.
   useEffect(() => {
     const hash = showLanding
@@ -244,7 +280,7 @@ function Builder({ user, onSignOut }) {
               <>
                 <div className="project-head">
                   <div>
-                    <h1>{project.name}</h1>
+                    <ProjectTitle key={project.id} project={project} onRenamed={reload} onDeleted={() => deleted(project.id)} />
                     <p className="muted">
                       Started {ago(project.createdAt)} with {project.screenshots?.length || 1} screenshot
                       {(project.screenshots?.length || 1) === 1 ? "" : "s"}, AI mode {project.mode}
@@ -280,6 +316,7 @@ function Builder({ user, onSignOut }) {
                   </p>
                 )}
 
+                <BuildBar project={project} projects={projects} status={status} onChange={reload} />
                 <ReadyCard project={project} status={status} onOpenLive={() => setTab("Pages")} />
 
                 <div className="metro-wrap">

@@ -1,16 +1,7 @@
-// Your projects, newest first, with where each one is.
-const STATE_WORDS = {
-  UPLOADED: "Reading",
-  CONTRACT_DRAFT: "Planning",
-  BUILDING: "Building",
-  SYNCED: "Wiring",
-  INTEGRATING: "Wiring",
-  VERIFYING: "Checking",
-  READY: "Ready to download",
-  NEEDS_ATTENTION: "Needs attention",
-  HELD: "Held for review", // Step 35
-  BLOCKED: "Blocked",
-};
+// Your projects, newest first, with where each one is; Step 57: a search by name or state.
+import { useState } from "react";
+import { filterProjects, STATE_WORDS } from "../build.js";
+
 const STATE_LOOK = { READY: "done", NEEDS_ATTENTION: "failed", HELD: "held", BLOCKED: "failed" };
 
 export function ago(date) {
@@ -22,6 +13,8 @@ export function ago(date) {
 }
 
 export function ProjectList({ projects, selectedId, onSelect, onNew, creating }) {
+  const [query, setQuery] = useState("");
+  const shown = filterProjects(projects, query);
   return (
     <nav className="sidebar" aria-label="Projects">
       <button className={`btn btn-new${creating ? " btn-current" : ""}`} onClick={onNew} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
@@ -31,11 +24,23 @@ export function ProjectList({ projects, selectedId, onSelect, onNew, creating })
         </svg>
         <span>New project</span>
       </button>
+      {projects.length > 0 && (
+        <input
+          type="search"
+          className="project-search"
+          placeholder="Search projects"
+          aria-label="Search projects by name or state"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      )}
       {projects.length === 0 ? (
         <p className="sidebar-empty">No projects yet. Drop a screenshot to start one.</p>
+      ) : shown.length === 0 ? (
+        <p className="sidebar-empty">No project matches “{query.trim()}”.</p>
       ) : (
         <ul className="project-list">
-          {projects.map((p) => (
+          {shown.map((p) => (
             <li key={p.id}>
               <button className={`project-item${p.id === selectedId ? " project-current" : ""}`} onClick={() => onSelect(p.id)}>
                 <span className={`state-dot state-${STATE_LOOK[p.state] ?? "active"}`} aria-hidden="true" />
