@@ -86,7 +86,7 @@ const Icons = {
   )
 };
 
-export function LandingPage({ onOpenStudio, onNewProject, onOpenPresentation }) {
+export function LandingPage({ onOpenStudio, onNewProject }) {
   const scrollTo = (id) => (e) => {
     e.preventDefault();
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
@@ -230,18 +230,7 @@ export function LandingPage({ onOpenStudio, onNewProject, onOpenPresentation }) 
             <a href="#features" onClick={scrollTo("features")} className="landing-topbar__link">What You Get</a>
           </nav>
 
-          <div className="landing-topbar__actions" style={{ display: "flex", gap: 10, alignItems: "center" }}>
-            {onOpenPresentation && (
-              <button
-                type="button"
-                className="landing-btn landing-btn--secondary"
-                style={{ padding: "8px 16px", fontSize: "0.95rem" }}
-                onClick={onOpenPresentation}
-              >
-                <Icons.Metro />
-                <span>Present</span>
-              </button>
-            )}
+          <div className="landing-topbar__actions">
             <button
               type="button"
               className="landing-btn landing-btn--primary"
@@ -474,9 +463,6 @@ export function LandingPage({ onOpenStudio, onNewProject, onOpenPresentation }) 
                 <li><a href="#pipeline" onClick={scrollTo("pipeline")} className="landing-footer__link">The Metro Line</a></li>
                 <li><a href="#features" onClick={scrollTo("features")} className="landing-footer__link">What You Get</a></li>
                 <li><a href="#top" onClick={(e) => { e.preventDefault(); onOpenStudio(); }} className="landing-footer__link">Open Studio</a></li>
-                {onOpenPresentation && (
-                  <li><a href="#/present" onClick={(e) => { e.preventDefault(); onOpenPresentation(); }} className="landing-footer__link">Metro Presentation</a></li>
-                )}
               </ul>
             </div>
 
