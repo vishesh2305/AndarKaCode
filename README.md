@@ -306,6 +306,22 @@ On two machines in the same region:
 
 Run it from a fresh terminal: Compose prefers variables already set in the shell over `deploy/.env`.
 
+## Free cloud: Vercel + Render + Atlas + the laptop (Steps A1-A4)
+
+Everything on free plans. The parts only meet in MongoDB Atlas, so the parallel build stays as it is:
+
+| Where | What | How |
+|---|---|---|
+| **Vercel** | Our web UI | `web/vercel.json`: builds `dist`, and sends `/api` and `/auth` to Render, so the browser sees one site |
+| **Render** (free) | The Builder API: reading, plan, backend, status | `render.yaml`: `ROLE=all`, `STORAGE=mongo` (the free disk is wiped on every sleep), `PREVIEW=off`, checks and pages through the queues. No Docker there, so it runs no generated app |
+| **MongoDB Atlas** (M0) | The database, memory and each project's files | Mumbai (`ap-south-1`) |
+| **Windows laptop** | Pages (Ollama on the GPU, or Gemini) and the Check (Docker sandboxes) | `scripts\start-laptop-cloud.ps1`: the verifier in Docker Desktop (`deploy/laptop.yml`), the ui-worker as a Node process. Both only connect out to Atlas: no Tailscale, no open port |
+
+- Settings for the laptop: `deploy/.env.laptop` (made from `deploy/laptop.env.example`; ignored by git).
+- The ui-worker is not in Docker on purpose: Ollama listens only on `127.0.0.1`, and opening it to the network would let anyone on the Wi-Fi use the GPU.
+- The laptop must be on (Docker Desktop and the ui-worker window) for pages and checks. A free Render service sleeps after 15 minutes idle: a ping every 10 minutes (cron-job.org, `GET /healthz`) keeps it awake.
+- Live preview is off there: people download the app and run it.
+
 ## Tests and checks
 
 ```bash
