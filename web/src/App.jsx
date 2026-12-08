@@ -13,7 +13,6 @@ import { Backend, Pages, Plan, Screenshots } from "./components/Tabs.jsx";
 import { SignIn } from "./components/SignIn.jsx";
 import { LandingPage } from "./components/LandingPage.jsx";
 import { MemoryWidget } from "./components/MemoryWidget.jsx";
-import { MetroPresentation } from "./components/MetroPresentation.jsx";
 import { ReadyCard } from "./components/ReadyCard.jsx";
 import { pipelineStatus } from "./pipeline.js";
 import { signInView } from "./sign-in.js";
@@ -50,7 +49,7 @@ const TAB_ICONS = {
   ),
 };
 
-// Links to a view: #/signin, #/landing, #/present, #/new, #/keys, #/p/<projectId>, #/p/<projectId>/<tab>
+// Links to a view: #/signin, #/landing, #/new, #/keys, #/p/<projectId>, #/p/<projectId>/<tab>
 function readHash() {
   const hash = window.location.hash;
   const [, kind, id, tab] = hash.split("/");
@@ -58,7 +57,6 @@ function readHash() {
   return {
     signin: kind === "signin" || hash === "#signin" || hash === "#/signin",
     landing: kind === "landing" || hash === "#landing" || hash === "#/landing",
-    present: kind === "present" || hash === "#present" || hash === "#/present",
     creating: kind === "new",
     keys: kind === "keys",
     selectedId: kind === "p" ? id ?? null : null,
@@ -130,7 +128,6 @@ function Builder({ user, onSignOut }) {
   const [projects, setProjects] = useState([]);
   const initial = readHash();
   const [showLanding, setShowLanding] = useState(initial.landing);
-  const [showPresent, setShowPresent] = useState(initial.present);
   const [zoom, setZoom] = useState(false);
   const [selectedId, setSelectedId] = useState(initial.selectedId);
   const [creating, setCreating] = useState(initial.creating);
@@ -144,11 +141,10 @@ function Builder({ user, onSignOut }) {
     const onHashChange = () => {
       const h = readHash();
       if (h.landing !== showLanding) setShowLanding(h.landing);
-      if (h.present !== showPresent) setShowPresent(h.present);
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
-  }, [showLanding, showPresent]);
+  }, [showLanding]);
 
   usePolling(() => api.health().then(setHealth, () => setHealth({ db: false, gateway: null })), 5000, []);
   usePolling(() => api.projects().then(setProjects), 4000, []);
@@ -160,12 +156,11 @@ function Builder({ user, onSignOut }) {
 
   // Open the newest project on first load; start with the upload form when there are none.
   useEffect(() => {
-    if (selectedId || creating || showLanding || showPresent) return;
+    if (selectedId || creating || showLanding) return;
     if (projects.length) setSelectedId(projects[0].id);
-  }, [projects, selectedId, creating, showLanding, showPresent]);
+  }, [projects, selectedId, creating, showLanding]);
 
   const select = useCallback((id) => {
-    setShowPresent(false);
     setShowLanding(false);
     setShowKeys(false);
     setCreating(false);
@@ -177,54 +172,34 @@ function Builder({ user, onSignOut }) {
 
   // Keep the address bar in step with what is shown.
   useEffect(() => {
-    const hash = showPresent
-      ? "#/present"
-      : showLanding
-        ? "#/landing"
-        : showKeys
-          ? "#/keys"
-          : creating
-            ? "#/new"
-            : selectedId
-              ? `#/p/${selectedId}/${tab.toLowerCase()}`
-              : "";
+    const hash = showLanding
+      ? "#/landing"
+      : showKeys
+        ? "#/keys"
+        : creating
+          ? "#/new"
+          : selectedId
+            ? `#/p/${selectedId}/${tab.toLowerCase()}`
+            : "";
     if (hash && window.location.hash !== hash) window.history.replaceState(null, "", hash);
-  }, [showPresent, showLanding, showKeys, creating, selectedId, tab]);
+  }, [showLanding, showKeys, creating, selectedId, tab]);
 
   const status = project ? pipelineStatus(project) : null;
   const shown = station ?? status?.current;
   const showForm = creating || (!selectedId && projects.length === 0);
 
   const openStudio = () => {
-    setShowPresent(false);
     setShowLanding(false);
     window.location.hash = "";
     if (!selectedId && projects.length) setSelectedId(projects[0].id);
   };
 
   const openNewProject = () => {
-    setShowPresent(false);
     setShowLanding(false);
     setShowKeys(false);
     setCreating(true);
     window.location.hash = "#/new";
   };
-
-  const openPresentation = () => {
-    setShowLanding(false);
-    setShowPresent(true);
-    window.location.hash = "#/present";
-  };
-
-  if (showPresent) {
-    return (
-      <MetroPresentation
-        onExit={openStudio}
-        onOpenStudio={openStudio}
-        onNewProject={openNewProject}
-      />
-    );
-  }
 
   if (showLanding) {
     return (
@@ -233,7 +208,6 @@ function Builder({ user, onSignOut }) {
         <LandingPage
           onOpenStudio={openStudio}
           onNewProject={openNewProject}
-          onOpenPresentation={openPresentation}
         />
       </>
     );
@@ -248,11 +222,9 @@ function Builder({ user, onSignOut }) {
         onKeys={() => setShowKeys(true)}
         onReport={() => setShowReport(true)}
         onToggleLanding={() => {
-          setShowPresent(false);
           setShowLanding(true);
           window.location.hash = "#/landing";
         }}
-        onOpenPresentation={openPresentation}
         zoom={zoom}
         onToggleZoom={() => setZoom((z) => !z)}
       />
