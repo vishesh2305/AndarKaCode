@@ -10,6 +10,9 @@ RUN npm run build
 
 FROM node:22-bookworm-slim
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=4000 LOG_FORMAT=json
+# Step A4: the slim image has no CA certificates; the Docker CLI below needs them to pull the sandbox's base
+# images over HTTPS (Node carries its own, so only the verifier and preview services were affected)
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app/builder-api
 COPY builder-api/package.json builder-api/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund

@@ -1,0 +1,25 @@
+# Step A4: the Windows laptop's verifier, for the free cloud (Render runs the Builder API: render.yaml). It checks
+# each generated app in its own Docker sandbox (Step 33); the app's files come inside the job, so it shares no
+# disk with Render, and it only connects OUT to MongoDB Atlas: no Tailscale, no open port on the laptop.
+# The ui-worker runs next to it as a plain Node process (scripts\start-laptop-cloud.ps1), not in Docker: Ollama
+# listens only on 127.0.0.1, which a container can't reach, and opening Ollama to the network would let anyone
+# on the Wi-Fi use the GPU (Ollama has no login).
+# Settings: deploy/.env.laptop (copy deploy/laptop.env.example).
+name: andarkacode-laptop
+
+services:
+  # It gets the Docker socket (the same as root on this laptop), so it runs nothing but our code: it claims
+  # work from MongoDB and answers only its health checks.
+  verifier:
+    image: andarkacode/builder-api
+    build: { context: .., dockerfile: deploy/Dockerfile }
+    restart: unless-stopped # back after a reboot, once Docker Desktop starts
+    user: "0:0" # to use the socket
+    volumes: [/var/run/docker.sock:/var/run/docker.sock]
+    environment:
+      ROLE: verifier
+      PORT: "4300"
+      MONGODB_URI: ${MONGODB_URI:?MONGODB_URI is missing in deploy/.env.laptop}
+      SANDBOX: docker
+      SANDBOX_REACH: network # it joins each sandbox's network
+      VERIFY_PARALLEL: ${VERIFY_PARALLEL:-2}

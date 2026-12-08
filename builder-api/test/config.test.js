@@ -89,10 +89,18 @@ describe("checkConfig: what is refused", () => {
     assert.match(problemsOf({ GATEWAY_POLL_MS: "50" })[0], /GATEWAY_POLL_MS in builder-api\/\.env must be a whole number of at least 100/);
   });
 
-  it("storage other than local: R2 comes with the servers (Step 46)", () => {
+  it("storage: local, or mongo (Step A1: a server whose disk is wiped); R2 comes with the servers (Step 46)", () => {
     assert.equal(checkConfig({}).config.storage, "local");
+    assert.equal(checkConfig({ STORAGE: "mongo" }).config.storage, "mongo");
+    assert.deepEqual(problemsOf({ STORAGE: "mongo" }), []);
     assert.match(problemsOf({ STORAGE: "r2" })[0], /STORAGE=r2.*Step 46.*local/);
-    assert.match(problemsOf({ STORAGE: "s3" })[0], /STORAGE in builder-api\/\.env must be local/);
+    assert.match(problemsOf({ STORAGE: "s3" })[0], /STORAGE in builder-api\/\.env must be local or mongo/);
+  });
+
+  it("TRUST_PROXY: how many proxies stand in front (Step A3: Vercel, then Render: 2); none by default", () => {
+    assert.equal(checkConfig({}).config.trustProxy, 0);
+    assert.equal(checkConfig({ TRUST_PROXY: "2" }).config.trustProxy, 2);
+    assert.match(problemsOf({ TRUST_PROXY: "yes" })[0], /TRUST_PROXY in builder-api\/\.env must be a whole number from 0 to 5/);
   });
 
   it("a project lease shorter than a second (Step 22)", () => {
@@ -206,6 +214,15 @@ describe("checkConfig: the verifier service (Step 33c)", () => {
     assert.match(problemsOf({ ...outside, ROLE: "orchestrator" }).join("\n"), /SANDBOX=docker is needed/, "an orchestrator verifying inline runs apps");
     assert.deepEqual(problemsOf({ ...outside, ROLE: "orchestrator", VERIFY_LANE: "queue" }), []);
     assert.deepEqual(problemsOf({ ...outside, ROLE: "ui-worker" }), []);
+  });
+
+  it("Step A2: one free server (ROLE=all) runs no generated app when checks go to the verifier and the live preview is off", () => {
+    assert.match(problemsOf({ ...outside }).join("\n"), /SANDBOX=docker is needed/, "all, checking inline: runs apps");
+    assert.match(problemsOf({ ...outside, VERIFY_LANE: "queue" }).join("\n"), /SANDBOX=docker is needed/, "the live preview still runs apps");
+    assert.deepEqual(problemsOf({ ...outside, VERIFY_LANE: "queue", PREVIEW: "off" }), []);
+    assert.equal(checkConfig({}).config.preview, "on");
+    assert.equal(checkConfig({ PREVIEW: "off" }).config.preview, "off");
+    assert.match(problemsOf({ PREVIEW: "no" })[0], /PREVIEW in builder-api\/\.env must be on or off/);
   });
 });
 

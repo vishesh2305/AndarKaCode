@@ -114,6 +114,22 @@ describe("the verifier service (ROLE=verifier)", () => {
     assert.match(job.worker, new RegExp(`:${verifier.proc.pid}:`), "claimed by the verifier service");
   });
 
+  it("Step A4: a job carries the app's files, not a path on this disk: a verifier on another machine can check it", async () => {
+    process.env.VERIFY_LANE = "queue";
+    const report = await lane.verify({ spec: employeesSpec, appDir: goodApp, customWritten: [], mongoUri: databaseUri(MONGODB_URI, "vs_files"), testsMongoUri: databaseUri(MONGODB_URI, "vs_files_tests") });
+    assert.equal(report.ok, true, JSON.stringify(report.checks.filter((c) => c.status === "fail")));
+    const job = await BoxJob.findOne({ kind: "verify" }).sort({ createdAt: -1 }).lean();
+    assert.equal(job.input.appDir, undefined, "no path of this machine");
+    assert.ok(job.input.files.length > 0, "the files themselves");
+  });
+
+  it("Step A4: a button pressed through the queue leaves the code it tried in this app, like pressOnce", async () => {
+    process.env.VERIFY_LANE = "queue";
+    const code = wrap("  return { message: 'tried last' };");
+    assert.equal(await lane.press({ spec: opsSpec, op: op("recalculateLeaveRequest"), appDir: opsApp, mongoUri: databaseUri(MONGODB_URI, "vs_files_press"), code }), null);
+    assert.equal(readFileSync(path.join(opsApp, "backend", "custom", "recalculateLeaveRequest.js"), "utf8"), code);
+  });
+
   it("a job that throws fails with its reason, and the service carries on", async () => {
     await assert.rejects(waitBoxJob(await submitBoxJob({ kind: "press", input: { spec: opsSpec, op: { name: "nope", entity: "Nope" }, appDir: opsApp, mongoUri: databaseUri(MONGODB_URI, "vs_bad"), code: "" } })), /./);
     assert.equal((await fetch(`http://127.0.0.1:${verifier.port}/readyz`)).status, 200);

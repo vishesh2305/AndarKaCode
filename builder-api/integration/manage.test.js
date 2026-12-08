@@ -70,6 +70,8 @@ before(async () => {
     GATEWAY_API_KEY: GATEWAY_KEY,
     GATEWAY_POLL_MS: "100",
     DEFAULT_MODE: "local",
+    PREVIEW: "off", // Step A2
+    TRUST_PROXY: "1", // Step A3: the address a proxy in front saw
   });
   me = await api.signIn("manage@example.com");
 });
@@ -138,6 +140,13 @@ describe("stop, retry, rename, delete", () => {
     assert.equal(submissions.length, 1, "the finished page was kept");
   });
 
+  it("Step A2: with the live preview off, Preview says so plainly (503) and Download still works", async () => {
+    const res = await api.get(`/api/projects/${id}/preview`, me, { method: "POST" });
+    assert.equal(res.status, 503);
+    assert.match((await res.json()).error, /Live preview is off on this server.*Download/);
+    assert.equal((await api.get(`/api/projects/${id}/download`, me)).status, 200);
+  });
+
   it("retry on a project that doesn't need attention: 409", async () => {
     assert.equal((await send("POST", `/api/projects/${id}/retry`)).status, 409);
   });
@@ -153,8 +162,10 @@ describe("stop, retry, rename, delete", () => {
 
   it("delete: 204, then 404; its jobs, contracts and files are gone; audited", async () => {
     assert.ok(existsSync(path.join(RUNS_DIR, id)));
-    const res = await send("DELETE", `/api/projects/${id}`);
+    const res = await api.get(`/api/projects/${id}`, me, { method: "DELETE", headers: { "X-Forwarded-For": "203.0.113.9" } });
     assert.equal(res.status, 204, await res.clone().text());
+    const event = await AuditEvent.findOne({ action: "project.delete", "target.id": id }).lean();
+    assert.equal(event?.actor?.ip, "203.0.113.9", "behind a proxy (TRUST_PROXY), the person's address, not the proxy's");
     assert.equal((await api.get(`/api/projects/${id}`, me)).status, 404);
     assert.equal(await Job.countDocuments({ projectId: id }), 0);
     assert.equal(await Contract.countDocuments({ projectId: id }), 0);

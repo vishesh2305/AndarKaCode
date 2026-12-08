@@ -23,6 +23,7 @@ import path from "node:path";
 import { contractHash } from "../../shared/hash.mjs";
 import { currentContract, resumeAll, startPipeline, stopBuilding, STOPPED } from "./orchestrator.js";
 import { dHash } from "./memory/dhash.js";
+import { forgetFiles, keepFiles, restoreFiles } from "./files.js";
 import { forgetAll, memoryCounts } from "./memory/index.js";
 import { checkSpec } from "./spec/check.js";
 import { appArchive, listAppFiles, safeAppPath, slug } from "./package-app.js";
@@ -73,11 +74,12 @@ async function gatewayHealth() {
 }
 
 const app = express();
+if (config.trustProxy) app.set("trust proxy", config.trustProxy); // Step A3: req.ip is the person's, behind Vercel and Render
 
 // The live preview (Step 16) has its own address, another site than the UI, so a generated page in the Live
 // view can keep its own login without reaching the UI or its API. Step 34a: the preview service runs it
 // (ROLE=preview), asked through MongoDB; with ROLE=all this process is that service too, on PREVIEW_PORT.
-const HOSTS_PREVIEWS = config.role === "all";
+const HOSTS_PREVIEWS = config.role === "all" && config.preview === "on"; // Step A2: PREVIEW=off hosts none
 let previewOrigin = config.previewOrigin; // with ROLE=all and no PREVIEW_ORIGIN: set once the preview site listens
 const previewSite = express();
 previewSite.disable("x-powered-by");
@@ -192,6 +194,7 @@ app.post("/api/projects", upload.array("image", MAX_SCREENSHOTS), async (req, re
   }
   Object.assign(project, { imagePath: project.screenshots[0].path, imageWidth: shrunk[0].width, imageHeight: shrunk[0].height });
   await project.save();
+  await keepFiles(project._id); // Step A1: the screenshots, before the build starts
   await audit("project.create", { actor: actorOf(req), workspaceId: project.workspaceId, target: { kind: "project", id: project.id }, details: { screenshots: files.length } });
   startPipeline(project._id); // runs in the background; poll GET /api/projects/:id
   res.status(201).json(project);
@@ -206,7 +209,12 @@ app.get("/api/projects", async (req, res) => {
 // did not exist. Sign-in off (req.user unset): this computer's single person sees every project.
 const mine = (req) => (req.user ? { workspaceId: req.user.workspaceId } : {});
 const owner = (req) => req.user ?? {}; // whose memory (src/memory/index.js memoryScope)
-const findProject = (req) => (mongoose.isValidObjectId(req.params.id) ? Project.findOne({ _id: req.params.id, ...mine(req) }) : null);
+async function findProject(req) {
+  if (!mongoose.isValidObjectId(req.params.id)) return null;
+  const project = await Project.findOne({ _id: req.params.id, ...mine(req) });
+  if (project) await restoreFiles(project._id); // Step A1: its folder, if the disk was wiped (STORAGE=mongo)
+  return project;
+}
 
 app.get("/api/projects/:id", async (req, res) => {
   const project = await findProject(req);
@@ -264,6 +272,7 @@ app.delete("/api/projects/:id", async (req, res) => {
   previewWorker?.wake();
   await Promise.all([Job.deleteMany({ projectId: project._id }), Contract.deleteMany({ projectId: project._id }), Project.deleteOne({ _id: project._id })]);
   await rm(path.join(RUNS_DIR, project.id), { recursive: true, force: true });
+  await forgetFiles(project._id);
   await audit("project.delete", { actor: actorOf(req), workspaceId: project.workspaceId, target: { kind: "project", id: project.id }, details: { name: project.name } });
   res.status(204).end();
 });
@@ -454,6 +463,7 @@ app.post("/api/projects/:id/preview", async (req, res) => {
   const project = await findProject(req);
   if (!project) return res.status(404).json({ error: "No such project" });
   if (underReview(project, res)) return;
+  if (config.preview === "off") return res.status(503).json({ error: "Live preview is off on this server. Use Download to get the app and run it on your computer." });
   const { contract, backendJob } = await currentBuild(project);
   const appDir = backendJob && path.join(REPO_ROOT, backendJob.artifactPath);
   if (!appDir || !existsSync(path.join(appDir, "frontend", "app.js"))) {

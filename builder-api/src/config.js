@@ -52,7 +52,8 @@ export function checkConfig(env) {
 
   const storage = has("STORAGE") ? env.STORAGE : "local";
   if (storage === "r2") problems.push(`STORAGE=r2 comes with the servers and Cloudflare (Step 46): use STORAGE=local for now`);
-  else if (storage !== "local") problems.push(`STORAGE in ${FILE} must be local (it is "${storage}")`);
+  // Step A1: mongo keeps memory's blobs and each project's folder in MongoDB, for a server whose disk is wiped
+  else if (!["local", "mongo"].includes(storage)) problems.push(`STORAGE in ${FILE} must be local or mongo (it is "${storage}")`);
 
   wholeNumber("READ_PARALLEL", 6, { min: 1, max: 20 });
   wholeNumber("CUSTOM_PARALLEL", 3, { min: 1, max: 20 });
@@ -116,6 +117,9 @@ export function checkConfig(env) {
     pro: { builds: wholeNumber("PRO_BUILDS", production ? 50 : 10000, { min: 0, max: 10000 }), days: wholeNumber("PRO_BUILDS_DAYS", 1, { min: 1, max: 365 }) },
   };
   const buildParallel = wholeNumber("BUILD_PARALLEL", 4, { min: 1, max: 50 });
+  // Step A3: how many proxies stand in front (Vercel, then Render's: 2), so rate limits and the audit log see the
+  // person's address (X-Forwarded-For), not a proxy's. 0: none; the header is then ignored (it could be forged).
+  const trustProxy = wholeNumber("TRUST_PROXY", 0, { min: 0, max: 5 });
 
   // Step 33b: where generated apps run (the Verifier, the button tester, the live preview). docker: each in
   // its own sandbox (Step 33a; SANDBOX_RUNTIME=runsc for gVisor). process: on this computer, for development.
@@ -126,7 +130,14 @@ export function checkConfig(env) {
   if (!VERIFY_LANES.includes(verifyLane)) problems.push(`VERIFY_LANE in ${FILE} must be one of ${VERIFY_LANES.join(", ")} (it is "${verifyLane}")`);
   const sandbox = { mode: has("SANDBOX") ? env.SANDBOX : "process", runtime: has("SANDBOX_RUNTIME") ? env.SANDBOX_RUNTIME : null, reach: has("SANDBOX_REACH") ? env.SANDBOX_REACH : "door" };
   if (!REACHES.includes(sandbox.reach)) problems.push(`SANDBOX_REACH in ${FILE} must be one of ${REACHES.join(", ")} (it is "${sandbox.reach}")`);
-  const runsApps = ["all", "verifier", "preview"].includes(role) || (role === "orchestrator" && verifyLane === "inline");
+  // Step A2: PREVIEW=off: no live preview here (Download still works). With checks in the verifier service too,
+  // ROLE=all then runs no generated app, so a server without Docker (Render's free plan) can host it.
+  const preview = has("PREVIEW") ? env.PREVIEW : "on";
+  if (!["on", "off"].includes(preview)) problems.push(`PREVIEW in ${FILE} must be on or off (it is "${preview}")`);
+  const runsApps =
+    ["verifier", "preview"].includes(role) ||
+    (role === "all" && (verifyLane === "inline" || preview === "on")) ||
+    (role === "orchestrator" && verifyLane === "inline");
   // Step 34a: the api service hosts no preview; the browser finds the preview service at PREVIEW_ORIGIN.
   if (role === "api" && !previewOrigin) problems.push(`ROLE=api needs PREVIEW_ORIGIN in ${FILE}: the address where browsers reach the preview service (ROLE=preview)`);
   if (!SANDBOXES.includes(sandbox.mode)) problems.push(`SANDBOX in ${FILE} must be one of ${SANDBOXES.join(", ")} (it is "${sandbox.mode}")`);
@@ -134,7 +145,7 @@ export function checkConfig(env) {
   if (sandbox.runtime && sandbox.mode !== "docker") problems.push(`SANDBOX_RUNTIME in ${FILE} needs SANDBOX=docker (it picks the sandbox's container runtime)`);
   else if (sandbox.runtime && !/^[a-z][a-z0-9_.-]*$/i.test(sandbox.runtime)) problems.push(`SANDBOX_RUNTIME in ${FILE} must be the name of a Docker runtime, for example runsc (it is "${sandbox.runtime}")`);
 
-  const config = { port, host: has("HOST") ? env.HOST : "127.0.0.1", previewPort, mongodbUri, defaultMode, gateway, storage, role, previewOrigin, pageLane, placementMs, auth, keyVaultSecret, quotas, buildParallel, sandbox, verifyLane, modes: MODES };
+  const config = { port, host: has("HOST") ? env.HOST : "127.0.0.1", previewPort, mongodbUri, defaultMode, gateway, storage, role, previewOrigin, pageLane, placementMs, auth, keyVaultSecret, quotas, buildParallel, sandbox, verifyLane, preview, trustProxy, modes: MODES };
   return { config, problems };
 }
 

@@ -34,6 +34,7 @@ import { databaseUri } from "./verify/index.js";
 import { lane } from "./verify/lane.js";
 import { holdIfFlagged } from "./safety/review.js";
 import { failureLine } from "./verify/report.js";
+import { keepFiles, restoreFiles } from "./files.js";
 import { writeFix } from "./fix/index.js";
 import { wireApp } from "./wirer/index.js";
 
@@ -70,6 +71,8 @@ async function setState(project, state, error) {
   project.state = state;
   project.error = error;
   await project.save();
+  // Step A1: what was made so far, kept in MongoDB too (STORAGE=mongo); a failure here doesn't stop the build
+  await keepFiles(project._id).catch((err) => log.error(`could not keep the files: ${err.message}`, { project: project.id }));
   log.info(`${state}${error ? `: ${error}` : ""}`, { project: project.id, state });
 }
 
@@ -458,6 +461,7 @@ async function run(projectId) {
   const project = await Project.findById(projectId);
   if (!project) return;
   try {
+    await restoreFiles(project._id); // Step A1: after a restart on a wiped disk (STORAGE=mongo)
     if (project.state === "REPAIRING") await fixStage(project._id);
     if (project.state === "UPLOADED") await contractStage(project);
     // Step 35: a brand's login or payment page is held for a person, before any page is drawn.

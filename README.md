@@ -306,6 +306,22 @@ On two machines in the same region:
 
 Run it from a fresh terminal: Compose prefers variables already set in the shell over `deploy/.env`.
 
+## Free cloud: Vercel + Render + Atlas + the laptop (Steps A1-A4)
+
+Everything on free plans. The parts only meet in MongoDB Atlas, so the parallel build stays as it is:
+
+| Where | What | How |
+|---|---|---|
+| **Vercel** | Our web UI | `web/vercel.json`: builds `dist`, and sends `/api` and `/auth` to Render, so the browser sees one site |
+| **Render** (free) | The Builder API: reading, plan, backend, status | `render.yaml`: `ROLE=all`, `STORAGE=mongo` (the free disk is wiped on every sleep), `PREVIEW=off`, checks and pages through the queues. No Docker there, so it runs no generated app |
+| **MongoDB Atlas** (M0) | The database, memory and each project's files | Mumbai (`ap-south-1`) |
+| **Windows laptop** | Pages (Ollama on the GPU, or Gemini) and the Check (Docker sandboxes) | `scripts\start-laptop-cloud.ps1`: the verifier in Docker Desktop (`deploy/laptop.yml`), the ui-worker as a Node process. Both only connect out to Atlas: no Tailscale, no open port |
+
+- Settings for the laptop: `deploy/.env.laptop` (made from `deploy/laptop.env.example`; ignored by git).
+- The ui-worker is not in Docker on purpose: Ollama listens only on `127.0.0.1`, and opening it to the network would let anyone on the Wi-Fi use the GPU.
+- The laptop must be on (Docker Desktop and the ui-worker window) for pages and checks. A free Render service sleeps after 15 minutes idle: a ping every 10 minutes (cron-job.org, `GET /healthz`) keeps it awake.
+- Live preview is off there: people download the app and run it.
+
 ## Tests and checks
 
 ```bash
@@ -348,6 +364,9 @@ Each service reads its own `.env` (copy it from `.env.example`). `.env` files ar
 | `PORT`, `HOST` | Where the Builder API and UI listen (default `127.0.0.1:4000`: this computer only) |
 | `PREVIEW_PORT` | The live preview's own local port (default: `PORT` + 1, e.g. 4001) |
 | `PREVIEW_IDLE_MS` | How long a live preview runs without use before it stops (default 15 minutes) |
+| `STORAGE` | `local` (default): files only on this disk. `mongo`: memory's blobs and each project's folder are kept in MongoDB too, for a server whose disk is wiped (Render's free plan; Step A1) |
+| `PREVIEW` | `on` (default) or `off`: no live preview here (Download still works). `ROLE=all` with `VERIFY_LANE=queue` and `PREVIEW=off` runs no generated app, so it needs no Docker (Step A2) |
+| `TRUST_PROXY` | How many proxies stand in front (`0` by default). Behind Vercel and Render: `2`, so rate limits and the audit log see the person's address, not a proxy's (Step A3; deploy files: `render.yaml`, `web/vercel.json`) |
 | `PREVIEW_ORIGIN` | Where browsers reach the live preview: another site than `PUBLIC_URL` (refused otherwise with sign-in on). Worked out on one computer (`127.0.0.1` when people open `localhost`); needed by `ROLE=api` (Step 34) |
 | `PREVIEW_MAX_MS` | A sandboxed preview stops after this long even if in use (default 4 hours, Step 33) |
 | `SANDBOX` | `process` (default, development): generated apps run as processes here. `docker`: each in its own sandbox (Step 33); required with `NODE_ENV=production` and sign-in on |
