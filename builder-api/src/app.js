@@ -23,6 +23,7 @@ import path from "node:path";
 import { contractHash } from "../../shared/hash.mjs";
 import { currentContract, resumeAll, startPipeline, stopBuilding, STOPPED } from "./orchestrator.js";
 import { dHash } from "./memory/dhash.js";
+import { forgetFiles, keepFiles, restoreFiles } from "./files.js";
 import { forgetAll, memoryCounts } from "./memory/index.js";
 import { checkSpec } from "./spec/check.js";
 import { appArchive, listAppFiles, safeAppPath, slug } from "./package-app.js";
@@ -192,6 +193,7 @@ app.post("/api/projects", upload.array("image", MAX_SCREENSHOTS), async (req, re
   }
   Object.assign(project, { imagePath: project.screenshots[0].path, imageWidth: shrunk[0].width, imageHeight: shrunk[0].height });
   await project.save();
+  await keepFiles(project._id); // Step A1: the screenshots, before the build starts
   await audit("project.create", { actor: actorOf(req), workspaceId: project.workspaceId, target: { kind: "project", id: project.id }, details: { screenshots: files.length } });
   startPipeline(project._id); // runs in the background; poll GET /api/projects/:id
   res.status(201).json(project);
@@ -206,7 +208,12 @@ app.get("/api/projects", async (req, res) => {
 // did not exist. Sign-in off (req.user unset): this computer's single person sees every project.
 const mine = (req) => (req.user ? { workspaceId: req.user.workspaceId } : {});
 const owner = (req) => req.user ?? {}; // whose memory (src/memory/index.js memoryScope)
-const findProject = (req) => (mongoose.isValidObjectId(req.params.id) ? Project.findOne({ _id: req.params.id, ...mine(req) }) : null);
+async function findProject(req) {
+  if (!mongoose.isValidObjectId(req.params.id)) return null;
+  const project = await Project.findOne({ _id: req.params.id, ...mine(req) });
+  if (project) await restoreFiles(project._id); // Step A1: its folder, if the disk was wiped (STORAGE=mongo)
+  return project;
+}
 
 app.get("/api/projects/:id", async (req, res) => {
   const project = await findProject(req);
@@ -264,6 +271,7 @@ app.delete("/api/projects/:id", async (req, res) => {
   previewWorker?.wake();
   await Promise.all([Job.deleteMany({ projectId: project._id }), Contract.deleteMany({ projectId: project._id }), Project.deleteOne({ _id: project._id })]);
   await rm(path.join(RUNS_DIR, project.id), { recursive: true, force: true });
+  await forgetFiles(project._id);
   await audit("project.delete", { actor: actorOf(req), workspaceId: project.workspaceId, target: { kind: "project", id: project.id }, details: { name: project.name } });
   res.status(204).end();
 });

@@ -7,6 +7,7 @@ import { access, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises
 import path from "node:path";
 import { promisify } from "node:util";
 import { gunzip, gzip } from "node:zlib";
+import { Blob } from "./models/kept.js";
 import { RUNS_DIR } from "./storage.js";
 
 const zip = promisify(gzip);
@@ -61,5 +62,26 @@ export function createBlobStore({ dir }) {
   };
 }
 
-/** The Builder API's blob store (STORAGE=local; checked in src/config.js). */
-export const blobs = createBlobStore({ dir: path.join(RUNS_DIR, "blobs") });
+// Step A1: the same calls on MongoDB (STORAGE=mongo), for a server whose disk is wiped.
+export function createMongoBlobStore() {
+  async function put(content) {
+    const data = Buffer.isBuffer(content) ? content : Buffer.from(content, "utf8");
+    const key = createHash("sha256").update(data).digest("hex");
+    try {
+      await Blob.updateOne({ _id: key }, { $setOnInsert: { data: await zip(data) } }, { upsert: true });
+    } catch (err) {
+      if (err.code !== 11000) throw err; // two writers of the same content at once: stored by the other
+    }
+    return key;
+  }
+  async function get(key) {
+    if (!NAME.test(key)) throw new Error(`"${key}" is not a blob name (64 lowercase hex characters)`);
+    const blob = await Blob.findById(key);
+    if (!blob) throw new Error(`blob ${key} is missing`);
+    return unzip(blob.data);
+  }
+  return { put, get, putJson: (value) => put(JSON.stringify(value)), getJson: async (key) => JSON.parse((await get(key)).toString("utf8")) };
+}
+
+/** The Builder API's blob store (STORAGE=local or mongo; checked in src/config.js). */
+export const blobs = process.env.STORAGE === "mongo" ? createMongoBlobStore() : createBlobStore({ dir: path.join(RUNS_DIR, "blobs") });

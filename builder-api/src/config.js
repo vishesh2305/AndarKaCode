@@ -52,7 +52,8 @@ export function checkConfig(env) {
 
   const storage = has("STORAGE") ? env.STORAGE : "local";
   if (storage === "r2") problems.push(`STORAGE=r2 comes with the servers and Cloudflare (Step 46): use STORAGE=local for now`);
-  else if (storage !== "local") problems.push(`STORAGE in ${FILE} must be local (it is "${storage}")`);
+  // Step A1: mongo keeps memory's blobs and each project's folder in MongoDB, for a server whose disk is wiped
+  else if (!["local", "mongo"].includes(storage)) problems.push(`STORAGE in ${FILE} must be local or mongo (it is "${storage}")`);
 
   wholeNumber("READ_PARALLEL", 6, { min: 1, max: 20 });
   wholeNumber("CUSTOM_PARALLEL", 3, { min: 1, max: 20 });

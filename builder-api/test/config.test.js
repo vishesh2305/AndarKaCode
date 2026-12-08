@@ -89,10 +89,12 @@ describe("checkConfig: what is refused", () => {
     assert.match(problemsOf({ GATEWAY_POLL_MS: "50" })[0], /GATEWAY_POLL_MS in builder-api\/\.env must be a whole number of at least 100/);
   });
 
-  it("storage other than local: R2 comes with the servers (Step 46)", () => {
+  it("storage: local, or mongo (Step A1: a server whose disk is wiped); R2 comes with the servers (Step 46)", () => {
     assert.equal(checkConfig({}).config.storage, "local");
+    assert.equal(checkConfig({ STORAGE: "mongo" }).config.storage, "mongo");
+    assert.deepEqual(problemsOf({ STORAGE: "mongo" }), []);
     assert.match(problemsOf({ STORAGE: "r2" })[0], /STORAGE=r2.*Step 46.*local/);
-    assert.match(problemsOf({ STORAGE: "s3" })[0], /STORAGE in builder-api\/\.env must be local/);
+    assert.match(problemsOf({ STORAGE: "s3" })[0], /STORAGE in builder-api\/\.env must be local or mongo/);
   });
 
   it("a project lease shorter than a second (Step 22)", () => {
