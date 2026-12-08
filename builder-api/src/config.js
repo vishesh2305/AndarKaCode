@@ -117,6 +117,9 @@ export function checkConfig(env) {
     pro: { builds: wholeNumber("PRO_BUILDS", production ? 50 : 10000, { min: 0, max: 10000 }), days: wholeNumber("PRO_BUILDS_DAYS", 1, { min: 1, max: 365 }) },
   };
   const buildParallel = wholeNumber("BUILD_PARALLEL", 4, { min: 1, max: 50 });
+  // Step A3: how many proxies stand in front (Vercel, then Render's: 2), so rate limits and the audit log see the
+  // person's address (X-Forwarded-For), not a proxy's. 0: none; the header is then ignored (it could be forged).
+  const trustProxy = wholeNumber("TRUST_PROXY", 0, { min: 0, max: 5 });
 
   // Step 33b: where generated apps run (the Verifier, the button tester, the live preview). docker: each in
   // its own sandbox (Step 33a; SANDBOX_RUNTIME=runsc for gVisor). process: on this computer, for development.
@@ -142,7 +145,7 @@ export function checkConfig(env) {
   if (sandbox.runtime && sandbox.mode !== "docker") problems.push(`SANDBOX_RUNTIME in ${FILE} needs SANDBOX=docker (it picks the sandbox's container runtime)`);
   else if (sandbox.runtime && !/^[a-z][a-z0-9_.-]*$/i.test(sandbox.runtime)) problems.push(`SANDBOX_RUNTIME in ${FILE} must be the name of a Docker runtime, for example runsc (it is "${sandbox.runtime}")`);
 
-  const config = { port, host: has("HOST") ? env.HOST : "127.0.0.1", previewPort, mongodbUri, defaultMode, gateway, storage, role, previewOrigin, pageLane, placementMs, auth, keyVaultSecret, quotas, buildParallel, sandbox, verifyLane, preview, modes: MODES };
+  const config = { port, host: has("HOST") ? env.HOST : "127.0.0.1", previewPort, mongodbUri, defaultMode, gateway, storage, role, previewOrigin, pageLane, placementMs, auth, keyVaultSecret, quotas, buildParallel, sandbox, verifyLane, preview, trustProxy, modes: MODES };
   return { config, problems };
 }
 

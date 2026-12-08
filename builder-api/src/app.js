@@ -74,6 +74,7 @@ async function gatewayHealth() {
 }
 
 const app = express();
+if (config.trustProxy) app.set("trust proxy", config.trustProxy); // Step A3: req.ip is the person's, behind Vercel and Render
 
 // The live preview (Step 16) has its own address, another site than the UI, so a generated page in the Live
 // view can keep its own login without reaching the UI or its API. Step 34a: the preview service runs it

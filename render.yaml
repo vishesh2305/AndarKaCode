@@ -1,0 +1,41 @@
+# Step A3: the Builder API on Render's free plan (a Blueprint: Render > New > Blueprint > this repository).
+# One server, no Docker inside: it reads screenshots, plans, writes the backend and serves the API. Pages are
+# drawn and apps are checked by the laptop's ui-worker and verifier (Step A4), through MongoDB Atlas.
+# The disk is wiped on every sleep and deploy: STORAGE=mongo keeps the files in Atlas (Step A1).
+services:
+  - type: web
+    name: andarkacode-api # its address: https://andarkacode-api.onrender.com (web/vercel.json sends /api and /auth there)
+    runtime: docker
+    plan: free
+    region: singapore # near Atlas in Mumbai (ap-south-1)
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    envVars:
+      - key: ROLE
+        value: all
+      - key: STORAGE
+        value: mongo # Step A1
+      - key: PREVIEW
+        value: "off" # Step A2: no live preview here; Download works
+      - key: VERIFY_LANE
+        value: queue # checks run in the laptop's verifier (Docker Desktop)
+      - key: PAGE_LANE
+        value: queue # pages are drawn by the laptop's ui-worker
+      - key: DEFAULT_MODE
+        value: auto # local models where they answer (the laptop), Gemini where they don't (this server)
+      - key: AUTH
+        value: "on"
+      - key: TRUST_PROXY
+        value: "2" # Step A3: Vercel, then Render's own proxy
+      # Secrets: Render asks for these when the Blueprint is created (never in this file).
+      - key: MONGODB_URI
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: PUBLIC_URL
+        sync: false # the Vercel address, e.g. https://andarkacode.vercel.app
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false

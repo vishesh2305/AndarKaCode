@@ -97,6 +97,12 @@ describe("checkConfig: what is refused", () => {
     assert.match(problemsOf({ STORAGE: "s3" })[0], /STORAGE in builder-api\/\.env must be local or mongo/);
   });
 
+  it("TRUST_PROXY: how many proxies stand in front (Step A3: Vercel, then Render: 2); none by default", () => {
+    assert.equal(checkConfig({}).config.trustProxy, 0);
+    assert.equal(checkConfig({ TRUST_PROXY: "2" }).config.trustProxy, 2);
+    assert.match(problemsOf({ TRUST_PROXY: "yes" })[0], /TRUST_PROXY in builder-api\/\.env must be a whole number from 0 to 5/);
+  });
+
   it("a project lease shorter than a second (Step 22)", () => {
     assert.match(problemsOf({ LEASE_MS: "500" })[0], /LEASE_MS in builder-api\/\.env must be a whole number of at least 1000/);
   });
