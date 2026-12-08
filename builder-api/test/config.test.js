@@ -209,6 +209,15 @@ describe("checkConfig: the verifier service (Step 33c)", () => {
     assert.deepEqual(problemsOf({ ...outside, ROLE: "orchestrator", VERIFY_LANE: "queue" }), []);
     assert.deepEqual(problemsOf({ ...outside, ROLE: "ui-worker" }), []);
   });
+
+  it("Step A2: one free server (ROLE=all) runs no generated app when checks go to the verifier and the live preview is off", () => {
+    assert.match(problemsOf({ ...outside }).join("\n"), /SANDBOX=docker is needed/, "all, checking inline: runs apps");
+    assert.match(problemsOf({ ...outside, VERIFY_LANE: "queue" }).join("\n"), /SANDBOX=docker is needed/, "the live preview still runs apps");
+    assert.deepEqual(problemsOf({ ...outside, VERIFY_LANE: "queue", PREVIEW: "off" }), []);
+    assert.equal(checkConfig({}).config.preview, "on");
+    assert.equal(checkConfig({ PREVIEW: "off" }).config.preview, "off");
+    assert.match(problemsOf({ PREVIEW: "no" })[0], /PREVIEW in builder-api\/\.env must be on or off/);
+  });
 });
 
 describe("checkConfig: the preview service (Step 34a)", () => {

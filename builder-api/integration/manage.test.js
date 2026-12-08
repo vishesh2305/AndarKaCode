@@ -70,6 +70,7 @@ before(async () => {
     GATEWAY_API_KEY: GATEWAY_KEY,
     GATEWAY_POLL_MS: "100",
     DEFAULT_MODE: "local",
+    PREVIEW: "off", // Step A2
   });
   me = await api.signIn("manage@example.com");
 });
@@ -136,6 +137,13 @@ describe("stop, retry, rename, delete", () => {
     const project = await until("READY", () => projectOf(id).then((p) => ["READY", "NEEDS_ATTENTION"].includes(p.state) && p.jobs.some((j) => j.kind === "verify") && p));
     assert.equal(project.state, "READY", `${project.error}\n${api.log().slice(-1500)}`);
     assert.equal(submissions.length, 1, "the finished page was kept");
+  });
+
+  it("Step A2: with the live preview off, Preview says so plainly (503) and Download still works", async () => {
+    const res = await api.get(`/api/projects/${id}/preview`, me, { method: "POST" });
+    assert.equal(res.status, 503);
+    assert.match((await res.json()).error, /Live preview is off on this server.*Download/);
+    assert.equal((await api.get(`/api/projects/${id}/download`, me)).status, 200);
   });
 
   it("retry on a project that doesn't need attention: 409", async () => {

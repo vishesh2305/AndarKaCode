@@ -348,6 +348,8 @@ Each service reads its own `.env` (copy it from `.env.example`). `.env` files ar
 | `PORT`, `HOST` | Where the Builder API and UI listen (default `127.0.0.1:4000`: this computer only) |
 | `PREVIEW_PORT` | The live preview's own local port (default: `PORT` + 1, e.g. 4001) |
 | `PREVIEW_IDLE_MS` | How long a live preview runs without use before it stops (default 15 minutes) |
+| `STORAGE` | `local` (default): files only on this disk. `mongo`: memory's blobs and each project's folder are kept in MongoDB too, for a server whose disk is wiped (Render's free plan; Step A1) |
+| `PREVIEW` | `on` (default) or `off`: no live preview here (Download still works). `ROLE=all` with `VERIFY_LANE=queue` and `PREVIEW=off` runs no generated app, so it needs no Docker (Step A2) |
 | `PREVIEW_ORIGIN` | Where browsers reach the live preview: another site than `PUBLIC_URL` (refused otherwise with sign-in on). Worked out on one computer (`127.0.0.1` when people open `localhost`); needed by `ROLE=api` (Step 34) |
 | `PREVIEW_MAX_MS` | A sandboxed preview stops after this long even if in use (default 4 hours, Step 33) |
 | `SANDBOX` | `process` (default, development): generated apps run as processes here. `docker`: each in its own sandbox (Step 33); required with `NODE_ENV=production` and sign-in on |

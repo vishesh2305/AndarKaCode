@@ -78,7 +78,7 @@ const app = express();
 // The live preview (Step 16) has its own address, another site than the UI, so a generated page in the Live
 // view can keep its own login without reaching the UI or its API. Step 34a: the preview service runs it
 // (ROLE=preview), asked through MongoDB; with ROLE=all this process is that service too, on PREVIEW_PORT.
-const HOSTS_PREVIEWS = config.role === "all";
+const HOSTS_PREVIEWS = config.role === "all" && config.preview === "on"; // Step A2: PREVIEW=off hosts none
 let previewOrigin = config.previewOrigin; // with ROLE=all and no PREVIEW_ORIGIN: set once the preview site listens
 const previewSite = express();
 previewSite.disable("x-powered-by");
@@ -462,6 +462,7 @@ app.post("/api/projects/:id/preview", async (req, res) => {
   const project = await findProject(req);
   if (!project) return res.status(404).json({ error: "No such project" });
   if (underReview(project, res)) return;
+  if (config.preview === "off") return res.status(503).json({ error: "Live preview is off on this server. Use Download to get the app and run it on your computer." });
   const { contract, backendJob } = await currentBuild(project);
   const appDir = backendJob && path.join(REPO_ROOT, backendJob.artifactPath);
   if (!appDir || !existsSync(path.join(appDir, "frontend", "app.js"))) {

@@ -127,7 +127,14 @@ export function checkConfig(env) {
   if (!VERIFY_LANES.includes(verifyLane)) problems.push(`VERIFY_LANE in ${FILE} must be one of ${VERIFY_LANES.join(", ")} (it is "${verifyLane}")`);
   const sandbox = { mode: has("SANDBOX") ? env.SANDBOX : "process", runtime: has("SANDBOX_RUNTIME") ? env.SANDBOX_RUNTIME : null, reach: has("SANDBOX_REACH") ? env.SANDBOX_REACH : "door" };
   if (!REACHES.includes(sandbox.reach)) problems.push(`SANDBOX_REACH in ${FILE} must be one of ${REACHES.join(", ")} (it is "${sandbox.reach}")`);
-  const runsApps = ["all", "verifier", "preview"].includes(role) || (role === "orchestrator" && verifyLane === "inline");
+  // Step A2: PREVIEW=off: no live preview here (Download still works). With checks in the verifier service too,
+  // ROLE=all then runs no generated app, so a server without Docker (Render's free plan) can host it.
+  const preview = has("PREVIEW") ? env.PREVIEW : "on";
+  if (!["on", "off"].includes(preview)) problems.push(`PREVIEW in ${FILE} must be on or off (it is "${preview}")`);
+  const runsApps =
+    ["verifier", "preview"].includes(role) ||
+    (role === "all" && (verifyLane === "inline" || preview === "on")) ||
+    (role === "orchestrator" && verifyLane === "inline");
   // Step 34a: the api service hosts no preview; the browser finds the preview service at PREVIEW_ORIGIN.
   if (role === "api" && !previewOrigin) problems.push(`ROLE=api needs PREVIEW_ORIGIN in ${FILE}: the address where browsers reach the preview service (ROLE=preview)`);
   if (!SANDBOXES.includes(sandbox.mode)) problems.push(`SANDBOX in ${FILE} must be one of ${SANDBOXES.join(", ")} (it is "${sandbox.mode}")`);
@@ -135,7 +142,7 @@ export function checkConfig(env) {
   if (sandbox.runtime && sandbox.mode !== "docker") problems.push(`SANDBOX_RUNTIME in ${FILE} needs SANDBOX=docker (it picks the sandbox's container runtime)`);
   else if (sandbox.runtime && !/^[a-z][a-z0-9_.-]*$/i.test(sandbox.runtime)) problems.push(`SANDBOX_RUNTIME in ${FILE} must be the name of a Docker runtime, for example runsc (it is "${sandbox.runtime}")`);
 
-  const config = { port, host: has("HOST") ? env.HOST : "127.0.0.1", previewPort, mongodbUri, defaultMode, gateway, storage, role, previewOrigin, pageLane, placementMs, auth, keyVaultSecret, quotas, buildParallel, sandbox, verifyLane, modes: MODES };
+  const config = { port, host: has("HOST") ? env.HOST : "127.0.0.1", previewPort, mongodbUri, defaultMode, gateway, storage, role, previewOrigin, pageLane, placementMs, auth, keyVaultSecret, quotas, buildParallel, sandbox, verifyLane, preview, modes: MODES };
   return { config, problems };
 }
 
