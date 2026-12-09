@@ -1,0 +1,408 @@
+{
+  "keys": {
+    "frontend": {
+      "keyId": "6aef6427b5fdfcd37708981e",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash",
+      "lastFour": "0000"
+    },
+    "backend": {
+      "keyId": "6aef6427b5fdfcd37708981e",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash",
+      "lastFour": "0000"
+    }
+  },
+  "name": "Staff list",
+  "ownerId": "6aea38f438c3e250b04b4610",
+  "workspaceId": "6aea38f4d7a79832b0fff0c5",
+  "priority": 0,
+  "imageHash": "a003ab6068c4979ddc5b0fe563e54eca54d88fe94add711b0404b4ef4f4cc97c",
+  "state": "READY",
+  "mode": "cloud",
+  "useMemory": true,
+  "currentContractVersion": 1,
+  "rerun": false,
+  "screenshots": [
+    {
+      "path": "runs/6b185911569033e7889d0e1b/screenshot-1.png",
+      "sha256": "a003ab6068c4979ddc5b0fe563e54eca54d88fe94add711b0404b4ef4f4cc97c",
+      "dHash": "31328a8a8a8ac201",
+      "width": 592,
+      "height": 337,
+      "inventory": {
+        "title": "Employees Table",
+        "kind": "list",
+        "tables": [
+          {
+            "columns": [
+              {
+                "label": "NAME",
+                "values": [
+                  "name 1",
+                  "name 2",
+                  "name 3",
+                  "name 4",
+                  "name 5"
+                ],
+                "badge": false
+              },
+              {
+                "label": "ID",
+                "values": [
+                  "id 1",
+                  "id 2",
+                  "id 3",
+                  "id 4",
+                  "id 5"
+                ],
+                "badge": false
+              },
+              {
+                "label": "PHONE",
+                "values": [
+                  "phone 1",
+                  "phone 2",
+                  "phone 3",
+                  "phone 4",
+                  "phone 5"
+                ],
+                "badge": false
+              },
+              {
+                "label": "WORKING STATUS",
+                "values": [
+                  "working status 1",
+                  "working status 2",
+                  "working status 3",
+                  "working status 4",
+                  "working status 5"
+                ],
+                "badge": false
+              },
+              {
+                "label": "DEPARTMENT",
+                "values": [
+                  "department 1",
+                  "department 2",
+                  "department 3",
+                  "department 4",
+                  "department 5"
+                ],
+                "badge": false
+              },
+              {
+                "label": "ADDRESS",
+                "values": [
+                  "address 1",
+                  "address 2",
+                  "address 3",
+                  "address 4",
+                  "address 5"
+                ],
+                "badge": false
+              }
+            ],
+            "rowActions": [
+              "Delete",
+              "Update"
+            ],
+            "entityHint": {
+              "singular": "employee",
+              "plural": "employees"
+            }
+          }
+        ],
+        "forms": [],
+        "buttons": [
+          {
+            "label": "Add Employee",
+            "scope": "page"
+          },
+          {
+            "label": "View Table",
+            "scope": "page"
+          }
+        ],
+        "search": false,
+        "filters": [],
+        "pagination": false,
+        "statCards": [],
+        "auth": {
+          "loginForm": false,
+          "signupLink": false,
+          "userMenu": false,
+          "roleIndicators": []
+        }
+      }
+    }
+  ],
+  "imagePath": "runs/6b185911569033e7889d0e1b/screenshot-1.png",
+  "imageWidth": 592,
+  "imageHeight": 337,
+  "createdAt": "2026-12-08T19:22:57.977Z",
+  "updatedAt": "2026-12-08T19:31:51.688Z",
+  "id": "6b185911569033e7889d0e1b",
+  "contract": {
+    "projectId": "6b185911569033e7889d0e1b",
+    "version": 1,
+    "hash": "6f6ed3287b20273720e0f5b0d8f1753fe0aa8a15a1596d5f4f3dc762aad8136a",
+    "body": {
+      "entities": [
+        {
+          "name": "employee",
+          "plural": "employees",
+          "label": "Employees Table",
+          "sampleConst": "SAMPLE_EMPLOYEES",
+          "fields": [
+            {
+              "name": "name",
+              "label": "NAME",
+              "required": false,
+              "evidence": "s1: column 'NAME'",
+              "type": "string"
+            },
+            {
+              "name": "phone",
+              "label": "PHONE",
+              "required": false,
+              "evidence": "s1: column 'PHONE'",
+              "type": "number"
+            },
+            {
+              "name": "workingStatus",
+              "label": "WORKING STATUS",
+              "required": false,
+              "evidence": "s1: column 'WORKING STATUS'",
+              "type": "boolean"
+            },
+            {
+              "name": "department",
+              "label": "DEPARTMENT",
+              "required": false,
+              "evidence": "s1: column 'DEPARTMENT'",
+              "type": "string"
+            },
+            {
+              "name": "address",
+              "label": "ADDRESS",
+              "required": false,
+              "evidence": "s1: column 'ADDRESS'",
+              "type": "string"
+            }
+          ],
+          "endpoints": {
+            "list": {
+              "search": false,
+              "filters": [],
+              "pagination": false,
+              "evidence": "s1: table 'Employees Table'"
+            },
+            "delete": {
+              "soft": false,
+              "evidence": "s1: row action 'Delete'"
+            },
+            "update": {
+              "evidence": "s1: row action 'Update'"
+            },
+            "get": {
+              "evidence": "s1: row action 'Update' (loads the record)"
+            },
+            "create": {
+              "evidence": "s1: button 'Add Employee'"
+            }
+          }
+        }
+      ],
+      "operations": [
+        {
+          "name": "viewTableEmployee",
+          "entity": "employee",
+          "kind": "custom",
+          "scope": "page",
+          "button": "View Table",
+          "evidence": "s1: button 'View Table'"
+        }
+      ],
+      "stats": [],
+      "auth": null,
+      "pages": [
+        {
+          "screenshot": 1,
+          "kind": "list",
+          "entity": "employee"
+        }
+      ],
+      "openQuestions": []
+    },
+    "approved": false,
+    "createdAt": "2026-12-08T19:27:53.102Z",
+    "updatedAt": "2026-12-08T19:27:53.102Z",
+    "id": "6b185a39569033e7889d0e1e"
+  },
+  "jobs": [
+    {
+      "projectId": "6b185911569033e7889d0e1b",
+      "kind": "contract",
+      "status": "done",
+      "provider": "gemini",
+      "startedAt": "2026-12-08T19:22:57.986Z",
+      "createdAt": "2026-12-08T19:22:57.986Z",
+      "updatedAt": "2026-12-08T19:27:53.098Z",
+      "contractHash": "6f6ed3287b20273720e0f5b0d8f1753fe0aa8a15a1596d5f4f3dc762aad8136a",
+      "finishedAt": "2026-12-08T19:27:53.098Z",
+      "usage": [
+        {
+          "purpose": "read",
+          "provider": "gemini",
+          "model": "gemini-3.5-flash",
+          "inputTokens": 1482,
+          "outputTokens": 309,
+          "thinkingTokens": 827,
+          "seconds": 295.1
+        }
+      ],
+      "id": "6b185911569033e7889d0e1d"
+    },
+    {
+      "projectId": "6b185911569033e7889d0e1b",
+      "kind": "backend",
+      "status": "done",
+      "provider": "gemini",
+      "startedAt": "2026-12-08T19:27:53.115Z",
+      "createdAt": "2026-12-08T19:27:53.115Z",
+      "updatedAt": "2026-12-08T19:30:40.362Z",
+      "artifactPath": "runs/6b185911569033e7889d0e1b/app/v1",
+      "contractHash": "6f6ed3287b20273720e0f5b0d8f1753fe0aa8a15a1596d5f4f3dc762aad8136a",
+      "custom": [
+        {
+          "operation": "viewTableEmployee",
+          "button": "View Table",
+          "ok": true,
+          "provider": "gemini",
+          "answers": 1,
+          "seconds": 167.2
+        }
+      ],
+      "finishedAt": "2026-12-08T19:30:40.362Z",
+      "note": "10 files generated from templates; custom buttons: 1 of 1 written by the coding AI",
+      "usage": [
+        {
+          "purpose": "code",
+          "provider": "gemini",
+          "model": "gemini-3.5-flash",
+          "inputTokens": 479,
+          "outputTokens": 46,
+          "thinkingTokens": 799,
+          "seconds": 164.7
+        }
+      ],
+      "id": "6b185a39569033e7889d0e1f"
+    },
+    {
+      "projectId": "6b185911569033e7889d0e1b",
+      "kind": "frontend",
+      "status": "done",
+      "provider": "gemini",
+      "startedAt": "2026-12-08T19:27:53.122Z",
+      "createdAt": "2026-12-08T19:27:53.122Z",
+      "updatedAt": "2026-12-08T19:31:49.077Z",
+      "artifactPath": "runs/6b185911569033e7889d0e1b/frontend/v1/page-1.html",
+      "contractHash": "6f6ed3287b20273720e0f5b0d8f1753fe0aa8a15a1596d5f4f3dc762aad8136a",
+      "finishedAt": "2026-12-08T19:31:49.077Z",
+      "page": 1,
+      "usage": [
+        {
+          "purpose": "page",
+          "provider": "gemini",
+          "model": "gemini-3.5-flash",
+          "inputTokens": 1616,
+          "outputTokens": 3299,
+          "thinkingTokens": 13059,
+          "seconds": 236
+        }
+      ],
+      "id": "6b185a39569033e7889d0e20"
+    },
+    {
+      "projectId": "6b185911569033e7889d0e1b",
+      "kind": "verify",
+      "status": "done",
+      "provider": null,
+      "startedAt": "2026-12-08T19:31:49.090Z",
+      "createdAt": "2026-12-08T19:31:49.090Z",
+      "updatedAt": "2026-12-08T19:31:51.673Z",
+      "contractHash": "6f6ed3287b20273720e0f5b0d8f1753fe0aa8a15a1596d5f4f3dc762aad8136a",
+      "finishedAt": "2026-12-08T19:31:51.673Z",
+      "note": "8 passed, 0 failed, in 2.6 s",
+      "report": {
+        "ok": true,
+        "summary": {
+          "pass": 8,
+          "fail": 0,
+          "warn": 0,
+          "note": 0,
+          "skip": 0
+        },
+        "checks": [
+          {
+            "id": "markers:p1",
+            "page": 1,
+            "title": "Every field and button the spec needs is on the page",
+            "status": "pass",
+            "detail": "Every field and button the spec needs is on this page."
+          },
+          {
+            "id": "health",
+            "title": "The app starts and reaches its database",
+            "status": "pass",
+            "detail": "Started, and /health says the database is connected."
+          },
+          {
+            "id": "add:p1",
+            "page": 1,
+            "title": "Add: \"Add Employee\" saves a new employee",
+            "status": "pass",
+            "detail": "Saved in the database and shown in the list."
+          },
+          {
+            "id": "reload:p1",
+            "page": 1,
+            "title": "The new record is still there after a reload",
+            "status": "pass",
+            "detail": "Found again after reloading the page."
+          },
+          {
+            "id": "edit:p1",
+            "page": 1,
+            "title": "Edit: \"Update\" saves a change",
+            "status": "pass",
+            "detail": "Changed through the page's form."
+          },
+          {
+            "id": "action:viewTableEmployee:p1",
+            "page": 1,
+            "title": "\"View Table\" button",
+            "status": "pass",
+            "detail": "Answered: \"Loaded 1 employee records\"."
+          },
+          {
+            "id": "delete:p1",
+            "page": 1,
+            "title": "Delete: \"Delete\" removes the record",
+            "status": "pass",
+            "detail": "Removed, and gone after a reload."
+          },
+          {
+            "id": "tests",
+            "title": "The app's own tests pass",
+            "status": "pass",
+            "detail": "7 tests passed."
+          }
+        ],
+        "seconds": 2.6
+      },
+      "id": "6b185b25569033e7889d0e23"
+    }
+  ]
+}

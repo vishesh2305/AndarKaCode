@@ -27,3 +27,7 @@ builder-api/.generated/
 # Agent skill files (local only)
 .agents/
 skills-lock.json
+
+# Playwright (web/e2e)
+web/playwright-report/
+web/test-results/
