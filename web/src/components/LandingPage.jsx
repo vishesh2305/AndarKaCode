@@ -222,7 +222,6 @@ export function LandingPage({ onOpenStudio, onNewProject }) {
               <path d="M-5 6 Q0 9 5 6" />
             </svg>
             <span className="brand-name">AndarKaCode</span>
-            <span className="brand-hindi" lang="hi">अंदर का कोड</span>
           </button>
 
           <nav className="landing-topbar__links">
@@ -450,7 +449,6 @@ export function LandingPage({ onOpenStudio, onNewProject }) {
                   <path d="M-5 6 Q0 9 5 6" />
                 </svg>
                 <span>AndarKaCode</span>
-                <span className="brand-hindi" lang="hi" style={{ fontSize: "0.85rem" }}>अंदर का कोड</span>
               </div>
               <p className="landing-footer__desc">
                 Screenshots in, a working app out. Building the code that is hidden inside your screenshots.

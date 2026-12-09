@@ -1,7 +1,7 @@
 import React from "react";
 import { gatewayLight } from "../gateway-light.js";
 
-// Custom vector SVGs (clean, no emojis, matching design-taste-frontend)
+// Custom vector SVGs (clean 2.2px stroke, no emojis)
 const MacServerIcon = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
@@ -26,7 +26,7 @@ const GpuChipIcon = () => (
 );
 
 const LifeBuoyIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <circle cx="12" cy="12" r="10" />
     <circle cx="12" cy="12" r="4" />
     <line x1="4.93" y1="4.93" x2="9.17" y2="9.17" />
@@ -36,7 +36,23 @@ const LifeBuoyIcon = () => (
   </svg>
 );
 
-// High-visibility hardware indicator light with custom SVG icon
+const KeyIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="7.5" cy="15.5" r="4.5" />
+    <path d="M11 12l9-9" />
+    <path d="M18 5l2 2" />
+    <path d="M15 8l2 2" />
+  </svg>
+);
+
+const SignOutIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    <polyline points="16 17 21 12 16 7" />
+    <line x1="21" y1="12" x2="9" y2="12" />
+  </svg>
+);
+
 function HardwareLight({ icon, label, ok, detail }) {
   const statusClass = ok === null ? "light-unknown" : ok ? "light-ok" : "light-off";
   return (
@@ -49,17 +65,10 @@ function HardwareLight({ icon, label, ok, detail }) {
   );
 }
 
-const ZoomIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="11" cy="11" r="7" />
-    <line x1="21" y1="21" x2="16.65" y2="16.65" />
-    <line x1="11" y1="8" x2="11" y2="14" />
-    <line x1="8" y1="11" x2="14" y2="11" />
-  </svg>
-);
-
-export function Header({ health, user, onSignOut, onKeys, onReport, onToggleLanding, zoom, onToggleZoom }) {
+export function Header({ health, user, onSignOut, onKeys, onReport, onToggleLanding }) {
   const { ok: gpuReady, detail: gpuDetail } = gatewayLight(health?.gateway);
+  const displayName = user?.name ?? user?.email ?? "";
+  const initial = displayName.trim().charAt(0).toUpperCase() || "U";
 
   return (
     <header className="topbar">
@@ -77,59 +86,57 @@ export function Header({ health, user, onSignOut, onKeys, onReport, onToggleLand
           <path d="M-5 6 Q0 9 5 6" />
         </svg>
         <span className="brand-name">AndarKaCode</span>
-        <span className="brand-hindi" lang="hi">
-          अंदर का कोड
-        </span>
       </button>
 
       <div className="lights">
         <HardwareLight
           icon={<MacServerIcon />}
-          label="Mac"
+          label="API"
           ok={health ? health.db : null}
           detail={health ? (health.db ? "Builder API and database ready" : "Database not connected") : "checking…"}
         />
 
         <HardwareLight
           icon={<GpuChipIcon />}
-          label="Windows GPU"
+          label="GPU"
           ok={gpuReady}
           detail={gpuDetail}
         />
 
-        {onToggleZoom && (
-          <button
-            type="button"
-            className={`header-btn${zoom ? " header-btn--active" : ""}`}
-            onClick={onToggleZoom}
-            aria-pressed={Boolean(zoom)}
-            title="Toggle larger projector-friendly text for the metro line and report"
-          >
-            <ZoomIcon />
-            <span>{zoom ? "Zoom: On" : "Zoom"}</span>
-          </button>
-        )}
-
         <button
           type="button"
-          className="header-btn header-btn--report"
+          className="header-icon-btn header-icon-btn--report"
           onClick={onReport}
-          title="Report a problem or submit diagnostics"
+          title="Report a problem"
+          aria-label="Report a problem"
         >
           <LifeBuoyIcon />
-          <span>Report a problem</span>
         </button>
 
         {user && (
-          <span className="account" title={user.email}>
-            <span className="user-name">{user.name ?? user.email}</span>
-            <button type="button" className="sign-out" onClick={onKeys}>
-              Keys
+          <div className="account-cluster" title={user.email ?? displayName}>
+            <span className="account-avatar" aria-label={`Signed in as ${displayName}`} title={`Signed in as ${displayName}`}>
+              {initial}
+            </span>
+            <button
+              type="button"
+              className="header-icon-btn"
+              onClick={onKeys}
+              title="API Keys"
+              aria-label="Manage API Keys"
+            >
+              <KeyIcon />
             </button>
-            <button type="button" className="sign-out" onClick={onSignOut}>
-              Sign out
+            <button
+              type="button"
+              className="header-icon-btn header-icon-btn--danger"
+              onClick={onSignOut}
+              title={`Sign out (${displayName})`}
+              aria-label="Sign out"
+            >
+              <SignOutIcon />
             </button>
-          </span>
+          </div>
         )}
       </div>
     </header>
