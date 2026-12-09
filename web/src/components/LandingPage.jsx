@@ -1,485 +1,857 @@
-import React, { useState } from "react";
+// The landing page (Step D): the product explained by Andar, a robot guide. Andar talks in a speech
+// bubble (and out loud, with Voice on), reacts to each section as it scrolls into view, and runs the
+// demos: feed it a screenshot, X-ray vision, the metro line, the free-cloud map, the button checks, the zip.
+// The words are in ../landing.js; the robot is Robot.jsx; the look is ../landing.css.
+import { useCallback, useEffect, useRef, useState } from "react";
 import "../landing.css";
+import { CHECKS, FILES, FOUND, HELLO, PLAN_LINES, POKES, POWERS, QUESTIONS, RUN, SECTIONS, STATIONS, XRAY } from "../landing.js";
+import { Robot, useTyped } from "./Robot.jsx";
 
-// Clean bespoke SVG icons
-const Icons = {
-  Bolt: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-    </svg>
-  ),
-  Upload: () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-      <polyline points="17 8 12 3 7 8" />
-      <line x1="12" y1="3" x2="12" y2="15" />
-    </svg>
-  ),
-  Metro: () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="6" cy="6" r="3" />
-      <circle cx="18" cy="18" r="3" />
-      <path d="M6 9v3a6 6 0 0 0 6 6h3" />
-    </svg>
-  ),
-  Studio: () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="2" y="4" width="20" height="14" rx="2" />
-      <line x1="8" y1="21" x2="16" y2="21" />
-      <line x1="12" y1="18" x2="12" y2="21" />
-    </svg>
-  ),
-  Frontend: () => (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="2" y="3" width="20" height="18" rx="3" />
-      <path d="M2 8h20" />
-      <circle cx="5" cy="5.5" r="0.75" fill="currentColor" />
-      <circle cx="8" cy="5.5" r="0.75" fill="currentColor" />
-      <circle cx="11" cy="5.5" r="0.75" fill="currentColor" />
-      <path d="M6 13h4M6 17h8" />
-    </svg>
-  ),
-  Backend: () => (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="2" y="3" width="20" height="6" rx="2" />
-      <rect x="2" y="15" width="20" height="6" rx="2" />
-      <circle cx="6" cy="6" r="1" fill="currentColor" />
-      <circle cx="6" cy="18" r="1" fill="currentColor" />
-      <path d="M12 9v6" />
-      <path d="M9 12h6" />
-    </svg>
-  ),
-  ShieldCheck: () => (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-      <path d="M9 12l2 2 4-4" />
-    </svg>
-  ),
-  CursorButton: () => (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="3" y="4" width="18" height="9" rx="3" />
-      <line x1="7" y1="8.5" x2="12" y2="8.5" />
-      <path d="M13 13l3.2 6.8 1.8-3.4 3.8.4-5.8-6.3-1 2.5z" />
-    </svg>
-  ),
-  Flask: () => (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M10 2v5.5L4.5 18a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 7.5V2" />
-      <line x1="8.5" y1="2" x2="15.5" y2="2" />
-      <path d="M7 16h10" />
-      <circle cx="10" cy="12" r="1" fill="currentColor" />
-    </svg>
-  ),
-  Package: () => (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M16.5 9.4 7.55 4.24a1.8 1.8 0 0 0-1.8 0L3.5 5.5a1.8 1.8 0 0 0-.9 1.55v9.9a1.8 1.8 0 0 0 .9 1.55l2.25 1.3a1.8 1.8 0 0 0 1.8 0l8.95-5.16a1.8 1.8 0 0 0 .9-1.55v-2.1" />
-      <polyline points="3.29 7 12 12 20.71 7" />
-      <line x1="12" y1="22" x2="12" y2="12" />
-      <circle cx="18" cy="16" r="3" />
-      <path d="m17 16 1 1 2-2" />
-    </svg>
-  ),
-  Check: () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <polyline points="20 6 9 17 4 12" />
-    </svg>
-  )
-};
+// Timeouts that all stop when the component goes away or a demo starts again.
+function useTimers() {
+  const timers = useRef([]);
+  const clear = useCallback(() => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+  }, []);
+  const later = useCallback((ms, fn) => void timers.current.push(setTimeout(fn, ms)), []);
+  useEffect(() => clear, [clear]);
+  return { later, clear };
+}
 
-export function LandingPage({ onOpenStudio, onNewProject }) {
-  const scrollTo = (id) => (e) => {
-    e.preventDefault();
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-  };
-  // Live mock state in Hero
-  const [searchTerm, setSearchTerm] = useState("");
-  const [mockRows, setMockRows] = useState([
-    { id: 1, name: "Aarav Patel", role: "Frontend Lead", dept: "Engineering", status: "Active" },
-    { id: 2, name: "Diya Sharma", role: "Product Designer", dept: "Design", status: "Active" },
-    { id: 3, name: "Kabir Mehta", role: "Backend Architect", dept: "Engineering", status: "Pending" },
-  ]);
+// Out loud, with the browser's own voice (Voice on): a little higher, like a small robot.
+function speak(text) {
+  const synth = window.speechSynthesis;
+  if (!synth) return;
+  synth.cancel();
+  const words = new SpeechSynthesisUtterance(text.replace(/[^\p{L}\p{N}\s.,!?'%:/-]/gu, ""));
+  const voices = synth.getVoices();
+  words.voice = voices.find((v) => /en-IN/i.test(v.lang)) ?? voices.find((v) => /^en/i.test(v.lang)) ?? null;
+  words.pitch = 1.5;
+  words.rate = 1.05;
+  synth.speak(words);
+}
 
-  const filteredRows = mockRows.filter(
-    (r) =>
-      r.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      r.role.toLowerCase().includes(searchTerm.toLowerCase())
+function Bubble({ text, onDone, side = "left" }) {
+  const shown = useTyped(text, onDone);
+  return (
+    <div className={`bot-bubble bot-bubble--${side}`}>
+      <p className="lp-sr" aria-live="polite">
+        {text}
+      </p>
+      <p aria-hidden="true">
+        {shown}
+        <span className="bot-caret" />
+      </p>
+    </div>
   );
+}
 
-  const toggleStatus = (id) => {
-    setMockRows((prev) =>
-      prev.map((r) =>
-        r.id === id ? { ...r, status: r.status === "Active" ? "Pending" : "Active" } : r
-      )
+const START_ROWS = [
+  { id: 1, name: "Aarav Patel", role: "Frontend Lead", salary: 92000 },
+  { id: 2, name: "Diya Sharma", role: "Designer", salary: 78000 },
+  { id: 3, name: "Kabir Mehta", role: "Backend Dev", salary: 85000 },
+];
+const rupees = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
+
+// The working mini app at the end of the hero demo: add, search and delete really work.
+function MiniApp() {
+  const [rows, setRows] = useState(START_ROWS);
+  const [q, setQ] = useState("");
+  const [draft, setDraft] = useState({ name: "", role: "", salary: "" });
+  const add = (e) => {
+    e.preventDefault();
+    if (!draft.name.trim()) return;
+    setRows((r) => [...r, { id: Date.now(), name: draft.name.trim(), role: draft.role.trim() || "New hire", salary: Number(draft.salary) || 50000 }]);
+    setDraft({ name: "", role: "", salary: "" });
+  };
+  const shown = rows.filter((r) => `${r.name} ${r.role}`.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <div className="lp-app">
+      <div className="lp-app__bar">
+        <strong>Staff Directory</strong>
+        <span className="lp-live">● live</span>
+      </div>
+      <input className="lp-app__search" placeholder="Search staff…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search staff" />
+      <table className="lp-app__table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Role</th>
+            <th>Salary</th>
+            <th aria-label="Actions" />
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((r) => (
+            <tr key={r.id} className="lp-row-in">
+              <td>{r.name}</td>
+              <td>{r.role}</td>
+              <td>{rupees(r.salary)}</td>
+              <td>
+                <button type="button" className="lp-x" onClick={() => setRows((all) => all.filter((x) => x.id !== r.id))} aria-label={`Delete ${r.name}`}>
+                  Delete
+                </button>
+              </td>
+            </tr>
+          ))}
+          {!shown.length && (
+            <tr>
+              <td colSpan={4} className="lp-muted">
+                Nobody here. Add someone below!
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+      <form className="lp-app__add" onSubmit={add}>
+        <input placeholder="Name" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} aria-label="Name" />
+        <input placeholder="Role" value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value })} aria-label="Role" />
+        <input placeholder="Salary" inputMode="numeric" value={draft.salary} onChange={(e) => setDraft({ ...draft, salary: e.target.value.replace(/\D/g, "") })} aria-label="Salary" />
+        <button type="submit" className="lp-btn lp-btn--mint lp-btn--small">
+          + Add person
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function Screenshot({ scanning, found }) {
+  return (
+    <div className={`lp-shot${scanning ? " lp-shot--scan" : ""}`}>
+      <div className="lp-shot__tag">📷 screenshot.png</div>
+      <div className="lp-shot__title">Staff Directory</div>
+      <div className="lp-shot__row">
+        <span className="lp-shot__search">Search…</span>
+        <span className="lp-shot__btn">+ Add person</span>
+      </div>
+      <div className="lp-shot__table">
+        {["Name", "Role", "Salary", ""].map((h, i) => (
+          <b key={i}>{h}</b>
+        ))}
+        {START_ROWS.map((r) => [
+          <span key={`n${r.id}`}>{r.name}</span>,
+          <span key={`r${r.id}`}>{r.role}</span>,
+          <span key={`s${r.id}`}>{rupees(r.salary)}</span>,
+          <span key={`d${r.id}`} className="lp-shot__del">
+            Delete
+          </span>,
+        ])}
+      </div>
+      {scanning && <div className="lp-scanline" />}
+      {found > 0 && (
+        <ul className="lp-found">
+          {FOUND.slice(0, found).map((f) => (
+            <li key={f}>✓ {f}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// Hero demo: feed Andar the screenshot; it reads, builds both lanes at once, checks, and hands back the app.
+function FeedDemo({ say, busy }) {
+  const { later, clear } = useTimers();
+  const [phase, setPhase] = useState("idle");
+  const [found, setFound] = useState(0);
+  const start = () => {
+    clear();
+    busy.current = true;
+    setPhase("reading");
+    setFound(0);
+    say("Ooh, a staff directory! Reading it now...", "think");
+    FOUND.forEach((_, i) => later(500 + i * 450, () => setFound(i + 1)));
+    later(3000, () => {
+      setPhase("building");
+      say("Got it! Now the pages and the backend, both at the same time!", "talk");
+    });
+    later(6300, () => {
+      setPhase("checking");
+      say("Pressing every button in my sandbox...", "think");
+    });
+    later(8300, () => {
+      setPhase("done");
+      busy.current = false;
+      say("Done! And it works for real. Add someone, search, delete. Go on, try it!", "proud");
+    });
+  };
+  const running = phase !== "idle" && phase !== "done";
+  return (
+    <div className="lp-machine">
+      <div className="lp-machine__head">
+        <span className="lp-dots" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span>{phase === "done" ? "your-app · running" : "feed-the-robot.exe"}</span>
+      </div>
+      <div className="lp-stage">
+        {(phase === "idle" || phase === "reading") && <Screenshot scanning={phase === "reading"} found={found} />}
+        {phase === "building" && (
+          <div className="lp-lanes">
+            <p className="lp-lanes__title">Two lanes, side by side</p>
+            <div className="lp-lane">
+              <span>🎨 Pages · Windows GPU</span>
+              <div className="lp-lane__bar">
+                <i className="lp-fill lp-fill--slow" />
+              </div>
+            </div>
+            <div className="lp-lane">
+              <span>⚙️ Backend · templates + coding AI</span>
+              <div className="lp-lane__bar">
+                <i className="lp-fill lp-fill--fast" />
+              </div>
+            </div>
+            <p className="lp-muted">The build takes as long as the slower lane, not both added up.</p>
+          </div>
+        )}
+        {phase === "checking" && (
+          <ul className="lp-ticks">
+            {CHECKS.map((c, i) => (
+              <li key={c.id} style={{ animationDelay: `${i * 0.32}s` }}>
+                ✓ {c.label} <span className="lp-muted">· {c.result}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {phase === "done" && <MiniApp />}
+      </div>
+      <button type="button" className="lp-btn lp-btn--sunny lp-machine__go" onClick={start} disabled={running}>
+        {running ? "Andar is working…" : phase === "done" ? "↺ Feed it again" : "▶ Feed it to Andar"}
+      </button>
+    </div>
+  );
+}
+
+function Region({ id, on, active, onPick, className = "", children }) {
+  return (
+    <button
+      type="button"
+      className={`xr ${className}${on ? " xr--on" : ""}${active === id ? " xr--active" : ""}`}
+      onMouseEnter={() => on && onPick(id)}
+      onFocus={() => onPick(id)}
+      onClick={() => onPick(id)}
+    >
+      {children}
+      {on && <span className="xr-tag">{XRAY[id].label}</span>}
+    </button>
+  );
+}
+
+function XRaySection({ say }) {
+  const [on, setOn] = useState(true);
+  const [active, setActive] = useState(null);
+  const pick = (id) => {
+    if (id === active) return;
+    setActive(id);
+    say(XRAY[id].say, "think");
+  };
+  const props = { on, active, onPick: pick };
+  const lines = active ? XRAY[active].plan : [];
+  return (
+    <div className="lp-split">
+      <div className={`lp-xray${on ? " lp-xray--on" : ""}`}>
+        <div className="lp-xray__top">
+          <span className="lp-chip">screenshot.png</span>
+          <button type="button" className={`lp-switch${on ? " lp-switch--on" : ""}`} onClick={() => setOn(!on)} aria-pressed={on}>
+            <i /> X-ray vision {on ? "on" : "off"}
+          </button>
+        </div>
+        <Region id="title" className="xr-title" {...props}>
+          Staff Directory
+        </Region>
+        <div className="xr-row">
+          <Region id="search" className="xr-search" {...props}>
+            🔍 Search staff…
+          </Region>
+          <Region id="add" className="xr-add" {...props}>
+            + Add person
+          </Region>
+        </div>
+        <Region id="columns" className="xr-head" {...props}>
+          <span>Name</span>
+          <span>Role</span>
+          <span>Salary</span>
+        </Region>
+        {START_ROWS.slice(0, 2).map((r, i) => (
+          <div key={r.id} className="xr-line">
+            <span>{r.name}</span>
+            <span>{r.role}</span>
+            <span>{rupees(r.salary)}</span>
+            {i === 0 ? (
+              <Region id="rowActions" className="xr-actions" {...props}>
+                Edit · Delete
+              </Region>
+            ) : (
+              <span className="xr-actions-plain">Edit · Delete</span>
+            )}
+          </div>
+        ))}
+        <Region id="raise" className="xr-raise" {...props}>
+          💸 Give 10% raise
+        </Region>
+      </div>
+      <div className="lp-plan">
+        <div className="lp-plan__head">app-spec.json · what I understood</div>
+        <pre>
+          {PLAN_LINES.map((l, i) => (
+            <span key={i} className={lines.includes(i) ? "lp-plan__hit" : undefined}>
+              {l}
+              {"\n"}
+            </span>
+          ))}
+        </pre>
+        <p className="lp-muted">Point at the screenshot: the matching part of my plan lights up.</p>
+      </div>
+    </div>
+  );
+}
+
+function Metro({ say, busy }) {
+  const { later, clear } = useTimers();
+  const [done, setDone] = useState([]);
+  const [running, setRunning] = useState([]);
+  const [picked, setPicked] = useState(null);
+  const run = () => {
+    clear();
+    busy.current = true;
+    setPicked(null);
+    for (const [ms, d, r] of RUN) {
+      later(ms, () => {
+        setDone(d);
+        setRunning(r);
+        if (r.length === 2) say("Now I split in two! The Windows GPU draws the pages while the backend is written, at the same time.", "wow");
+        else if (r[0] === "pages") say("Backend done first! The GPU is still painting the pages...", "think");
+        else if (!r.length) say(STATIONS.at(-1).say, "proud");
+        else say(STATIONS.find((s) => s.id === r[0]).say, "talk");
+      });
+    }
+    later(RUN.at(-1)[0] + 100, () => (busy.current = false));
+  };
+  const station = (s) => {
+    const state = running.includes(s.id) ? "running" : done.includes(s.id) ? "done" : "idle";
+    return (
+      <button
+        key={s.id}
+        type="button"
+        className={`lp-stn lp-stn--${state}${picked === s.id ? " lp-stn--picked" : ""}`}
+        onClick={() => {
+          setPicked(s.id);
+          say(s.say, "talk");
+        }}
+      >
+        <span className="lp-stn__dot">{state === "running" ? "🚃" : state === "done" ? "✓" : STATIONS.indexOf(s) + 1}</span>
+        <strong>{s.title}</strong>
+        <small>{s.where}</small>
+      </button>
     );
   };
+  return (
+    <>
+      <div className="lp-track">
+        {STATIONS.slice(0, 3).map(station)}
+        <div className="lp-fork">
+          {station(STATIONS[3])}
+          <span className="lp-fork__label">at the same time</span>
+          {station(STATIONS[4])}
+        </div>
+        {STATIONS.slice(5).map(station)}
+      </div>
+      <div className="lp-metro__foot">
+        <button type="button" className="lp-btn lp-btn--sunny" onClick={run}>
+          ▶ Run a build
+        </button>
+        <span className="lp-stat">
+          Pages lane <b>84 s</b>
+        </span>
+        <span className="lp-stat">
+          Backend lane <b>52 s</b>
+        </span>
+        <span className="lp-stat lp-stat--big">
+          Built in <b>149 s</b>
+        </span>
+        <span className="lp-muted">a real build · click any station</span>
+      </div>
+    </>
+  );
+}
 
-  const stations = [
-    { num: 1, name: "Upload", place: "Laptop A", badgeClass: "a", desc: "Fingerprinted with SHA-256 and visual dHash to reuse previous verified builds." },
-    { num: 2, name: "Read", place: "Laptop A", badgeClass: "a", desc: "Vision AI extracts every table, form, button, search box, filter, and stat card." },
-    { num: 3, name: "Plan", place: "Laptop A", badgeClass: "a", desc: "Deterministic rule table derives the App Spec with visible evidence links. No guessing." },
-    { num: 4, name: "Pages & Backend", place: "Split A & B", badgeClass: "both", desc: "Windows GPU draws pixel-exact Tailwind pages; Mac generates Express 5 backend templates." },
-    { num: 5, name: "Sync Check", place: "Laptop A", badgeClass: "a", desc: "Cryptographic hash barrier: integration only starts when pages and backend match the spec." },
-    { num: 6, name: "Wire", place: "Laptop A", badgeClass: "a", desc: "Zero-dependency app.js binder connects data-field and data-action markers to endpoints." },
-    { num: 7, name: "Verify", place: "Laptop A", badgeClass: "a", desc: "Spins up on a throwaway database. Headless browser clicks every button like a human." },
-    { num: 8, name: "Ready", place: "Laptop A", badgeClass: "a", desc: "Live preview opens on port 4001, and you download a clean ZIP that runs with npm start." },
-  ];
+const NODES = {
+  you: { x: 15, y: 150, title: "You", sub: "any browser", fill: "#ffffff" },
+  vercel: { x: 195, y: 150, title: "Vercel", sub: "the website", fill: "#ffffff" },
+  render: { x: 375, y: 150, title: "Render", sub: "reads, plans, backend", fill: "#4cc9f0" },
+  atlas: { x: 375, y: 300, title: "MongoDB Atlas", sub: "jobs + files", fill: "#3ddc97" },
+  laptop: { x: 605, y: 300, title: "Windows laptop", sub: "GPU + Docker", fill: "#ffd166" },
+  gemini: { x: 605, y: 20, title: "Gemini", sub: "cloud AI", fill: "#b9a7ff" },
+};
+const PATHS = {
+  web: "M165 185 H195",
+  api: "M345 185 H375",
+  db: "M450 220 V300",
+  laptop: "M525 335 H605",
+  cloud: "M525 172 C 575 172, 570 55, 605 55",
+};
 
-  const features = [
-    {
-      icon: <Icons.Frontend />,
-      iconClass: "sky",
-      title: "Wired Frontend",
-      desc: "Pixel-accurate HTML styled with Tailwind CSS, mapped with exact data markers for add, edit, delete, and search.",
-      pill: "Tailwind CSS + Plain JS Binder"
-    },
-    {
-      icon: <Icons.Backend />,
-      iconClass: "mint",
-      title: "Express 5 Backend",
-      desc: "Clean, documented REST API with Mongoose 9 models, input validation, RegExp search, and pagination built from templates.",
-      pill: "Express 5 + Mongoose 9"
-    },
-    {
-      icon: <Icons.ShieldCheck />,
-      iconClass: "bubblegum",
-      title: "Zero Hallucinated Auth",
-      desc: "If your screenshot doesn't show a login screen, no auth code is generated. Every single line of code must trace to visible evidence.",
-      pill: "No Evidence, No Code"
-    },
-    {
-      icon: <Icons.CursorButton />,
-      iconClass: "sunny",
-      title: "AI For Custom Buttons",
-      desc: "Buttons that templates don't cover ('Give 10% Raise', 'Approve') are coded by a specialized model, AST checked, and test-pressed in a sandbox.",
-      pill: "Acorn AST Safety Check"
-    },
-    {
-      icon: <Icons.Flask />,
-      iconClass: "lilac",
-      title: "Automated Pre-Flight Tests",
-      desc: "Before you download, the app runs against a throwaway database. Headless browser clicks every button and verifies state changes.",
-      pill: "Built-in node:test Suite"
-    },
-    {
-      icon: <Icons.Package />,
-      iconClass: "mint",
-      title: "100% Runnable ZIP",
-      desc: "Download the complete source code as a ZIP archive. Unzip, run npm install && npm start, and open your working app on port 3000.",
-      pill: "npm start Ready"
-    }
-  ];
+function CloudMap({ say }) {
+  const [awake, setAwake] = useState(true);
+  const toggle = () => {
+    setAwake(!awake);
+    say(
+      awake
+        ? "Laptop asleep? No problem: Gemini in the cloud draws the pages. Only the app checks wait until the laptop wakes up."
+        : "Laptop awake! The GPU draws the pages again, and Docker checks the apps. Free and fast.",
+      awake ? "worried" : "proud"
+    );
+  };
+  const packet = (d, dur, color) => (
+    <circle r="7" fill={color} stroke="#1f2547" strokeWidth="2.5">
+      <animateMotion dur={dur} repeatCount="indefinite" path={d} />
+    </circle>
+  );
+  return (
+    <div className="lp-map">
+      <svg viewBox="0 0 780 400" role="img" aria-label="How AndarKaCode runs: your browser, Vercel, Render, MongoDB Atlas, a Windows laptop with a GPU, and Gemini">
+        {Object.entries(PATHS).map(([k, d]) => (
+          <path key={k} d={d} className={`lp-wire${(k === "laptop" && !awake) || (k === "cloud" && awake) ? " lp-wire--dim" : ""}${k === "cloud" && !awake ? " lp-wire--hot" : ""}`} />
+        ))}
+        {packet(PATHS.web, "1.4s", "#ff6b9a")}
+        {packet(PATHS.api, "1.4s", "#ff6b9a")}
+        {packet(PATHS.db, "1.8s", "#ffd166")}
+        {awake ? packet(PATHS.laptop, "1.6s", "#4cc9f0") : packet(PATHS.cloud, "1.3s", "#b9a7ff")}
+        {Object.entries(NODES).map(([k, n]) => {
+          const asleep = k === "laptop" && !awake;
+          return (
+            <g key={k} className={`lp-node${asleep ? " lp-node--sleep" : ""}${k === "gemini" && !awake ? " lp-node--hot" : ""}`}>
+              <rect x={n.x + 5} y={n.y + 5} width="150" height="70" rx="14" fill="#1f2547" />
+              <rect x={n.x} y={n.y} width="150" height="70" rx="14" fill={asleep ? "#c9d2e8" : n.fill} stroke="#1f2547" strokeWidth="3" />
+              <text x={n.x + 75} y={n.y + 31} textAnchor="middle" className="lp-node__title">
+                {asleep ? "💤 " : ""}
+                {n.title}
+              </text>
+              <text x={n.x + 75} y={n.y + 52} textAnchor="middle" className="lp-node__sub">
+                {asleep ? "asleep: checks wait" : n.sub}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      <div className="lp-map__side">
+        <button type="button" className="lp-btn lp-btn--lilac" onClick={toggle}>
+          {awake ? "😴 Put the laptop to sleep" : "⏰ Wake the laptop up"}
+        </button>
+        <span className="lp-stat lp-stat--big">
+          Hosting <b>₹0 / month</b>
+        </span>
+        <span className="lp-stat">
+          Pages drawn by <b>{awake ? "the laptop's GPU" : "Gemini (cloud)"}</b>
+        </span>
+        <span className="lp-stat">
+          Kept awake by <b>a ping every 10 min</b>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function Checks({ say, busy }) {
+  const { later, clear } = useTimers();
+  const stage = useRef(null);
+  const targets = useRef({});
+  const [step, setStep] = useState(-1);
+  const [finger, setFinger] = useState(null);
+  const STEP_MS = 1150;
+  const run = () => {
+    clear();
+    busy.current = true;
+    setStep(-1);
+    say("Sandbox ready. Fresh database, no real data. Pressing...", "think");
+    CHECKS.forEach((c, i) =>
+      later(800 + i * STEP_MS, () => {
+        const t = targets.current[c.id]?.getBoundingClientRect();
+        const box = stage.current?.getBoundingClientRect();
+        if (t && box) setFinger({ x: t.left - box.left + t.width / 2, y: t.top - box.top + t.height / 2 });
+        setStep(i);
+        say(`${c.label}: ${c.result}!`, "talk");
+      })
+    );
+    later(800 + CHECKS.length * STEP_MS, () => {
+      setStep(CHECKS.length);
+      setFinger(null);
+      busy.current = false;
+      say("Every result reached the database. All checks passed! Now the app is yours.", "proud");
+    });
+  };
+  const target = (id) => (el) => {
+    targets.current[id] = el;
+  };
+  const cls = (id) => `lp-target${CHECKS[step]?.id === id ? " lp-target--press" : ""}`;
+  const passed = (i) => i < step || step === CHECKS.length;
+  return (
+    <div className="lp-split">
+      <div className="lp-sandbox" ref={stage}>
+        <div className="lp-sandbox__bar">🧪 sandbox · throwaway database</div>
+        <div className="lp-sandbox__row">
+          <span ref={target("search")} className={`${cls("search")} lp-fake-input`}>
+            🔍 Search…
+          </span>
+          <span ref={target("add")} className={`${cls("add")} lp-fake-btn lp-fake-btn--mint`}>
+            + Add person
+          </span>
+        </div>
+        <div className="lp-sandbox__line">
+          <span>Aarav Patel</span>
+          <span ref={target("edit")} className={`${cls("edit")} lp-fake-btn`}>
+            Edit
+          </span>
+          <span ref={target("delete")} className={`${cls("delete")} lp-fake-btn lp-fake-btn--pink`}>
+            Delete
+          </span>
+        </div>
+        <span ref={target("raise")} className={`${cls("raise")} lp-fake-btn lp-fake-btn--sunny`}>
+          💸 Give 10% raise
+        </span>
+        {finger && (
+          <span className="lp-finger" style={{ left: finger.x, top: finger.y }} aria-hidden="true">
+            👆
+          </span>
+        )}
+      </div>
+      <div className="lp-report">
+        <div className="lp-plan__head">verify-report.md</div>
+        <ul>
+          {CHECKS.map((c, i) => (
+            <li key={c.id} className={passed(i) ? "is-pass" : i === step ? "is-now" : ""}>
+              <span>{passed(i) ? "✓" : i === step ? "…" : "○"}</span> {c.label}
+              {passed(i) && <small> · {c.result}</small>}
+            </li>
+          ))}
+        </ul>
+        {step === CHECKS.length && <p className="lp-pass">ALL CHECKS PASSED</p>}
+        <button type="button" className="lp-btn lp-btn--sunny" onClick={run}>
+          ▶ Run the checks
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Download({ say }) {
+  const [open, setOpen] = useState(FILES[0]);
+  const choose = (f) => {
+    setOpen(f);
+    say(f.say, "happy");
+  };
+  const group = (prefix) => FILES.filter((f) => (prefix ? f.path.startsWith(prefix) : !f.path.includes("/")));
+  const fileButton = (f) => (
+    <li key={f.path}>
+      <button type="button" className={open.path === f.path ? "is-open" : ""} onClick={() => choose(f)}>
+        {f.path.endsWith("tests") ? "📁" : "📄"} {f.path.split("/").pop()}
+      </button>
+    </li>
+  );
+  return (
+    <div className="lp-split">
+      <div className="lp-tree">
+        <div className="lp-plan__head">📦 staff-directory-v1.zip</div>
+        <p className="lp-tree__dir">📁 frontend/</p>
+        <ul>{group("frontend/").map(fileButton)}</ul>
+        <p className="lp-tree__dir">📁 backend/</p>
+        <ul>{group("backend/").map(fileButton)}</ul>
+        <ul>{group(null).map(fileButton)}</ul>
+      </div>
+      <div className="lp-peek">
+        <div className="lp-plan__head">{open.path}</div>
+        <pre>{open.peek}</pre>
+        <p>{open.say}</p>
+      </div>
+    </div>
+  );
+}
+
+function Powers({ say }) {
+  const [flipped, setFlipped] = useState({});
+  return (
+    <div className="lp-powers">
+      {POWERS.map((p) => (
+        <button
+          key={p.title}
+          type="button"
+          className={`lp-card${flipped[p.title] ? " lp-card--flip" : ""}`}
+          onClick={() => {
+            if (!flipped[p.title]) say(p.back, "happy");
+            setFlipped((f) => ({ ...f, [p.title]: !f[p.title] }));
+          }}
+          aria-pressed={Boolean(flipped[p.title])}
+        >
+          <span className="lp-card__inner">
+            <span className="lp-card__front">
+              <span className="lp-card__icon">{p.icon}</span>
+              <strong>{p.title}</strong>
+              <small>tap to flip</small>
+            </span>
+            <span className="lp-card__back">{p.back}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Ask({ say }) {
+  const [asked, setAsked] = useState(null);
+  return (
+    <div className="lp-ask">
+      <div className="lp-ask__chips">
+        {QUESTIONS.map((x) => (
+          <button
+            key={x.q}
+            type="button"
+            className={`lp-q${asked === x ? " lp-q--on" : ""}`}
+            onClick={() => {
+              setAsked(x);
+              say(x.a, "happy");
+            }}
+          >
+            {x.q}
+          </button>
+        ))}
+      </div>
+      {asked && (
+        <div className="lp-answer" key={asked.q}>
+          <strong>{asked.q}</strong>
+          <p>{asked.a}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const Mascot = () => (
+  <svg className="lp-mascot" viewBox="-20 -18 40 36" aria-hidden="true">
+    <rect x="-17" y="-15" width="34" height="30" rx="12" />
+    <circle cx="-6" cy="-2" r="2.6" />
+    <circle cx="6" cy="-2" r="2.6" />
+    <path d="M-5 6 Q0 9 5 6" />
+  </svg>
+);
+
+function Section({ id, kicker, title, sub, color, children }) {
+  return (
+    <section id={id} className="lp-section" data-robot>
+      <header className="lp-section__head">
+        <span className={`lp-kicker lp-kicker--${color}`}>{kicker}</span>
+        <h2>{title}</h2>
+        {sub && <p>{sub}</p>}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+const NAV = [
+  ["xray", "Read"],
+  ["metro", "Build"],
+  ["map", "Cloud"],
+  ["checks", "Test"],
+  ["download", "Download"],
+  ["ask", "Ask"],
+];
+
+export function LandingPage({ onOpenStudio, onNewProject }) {
+  const [speech, setSpeech] = useState({ text: HELLO, mood: "happy", id: 0 });
+  const [talking, setTalking] = useState(true);
+  const [voice, setVoice] = useState(false);
+  const [heroSeen, setHeroSeen] = useState(true);
+  const [docked, setDocked] = useState(true);
+  const voiceOn = useRef(false);
+  const busy = useRef(false); // a demo is talking: sections coming into view wait
+  const lastSection = useRef(null);
+  const pokes = useRef(0);
+  const hero = useRef(null);
+
+  const say = useCallback((text, mood = "talk") => {
+    setSpeech((s) => ({ text, mood, id: s.id + 1 }));
+    setTalking(true);
+    if (voiceOn.current) speak(text);
+  }, []);
+  const stopTalking = useCallback(() => setTalking(false), []);
+
+  const toggleVoice = () => {
+    voiceOn.current = !voiceOn.current;
+    setVoice(voiceOn.current);
+    if (voiceOn.current) speak(speech.text);
+    else window.speechSynthesis?.cancel();
+  };
+  useEffect(() => () => window.speechSynthesis?.cancel(), []);
+
+  const poke = () => {
+    const n = pokes.current++ % POKES.length;
+    say(POKES[n], n === POKES.length - 1 ? "wow" : "happy");
+  };
+
+  // The hero leaving the screen brings in the docked robot; a section reaching the middle of the screen
+  // makes Andar talk about it, once, unless a demo is talking.
+  useEffect(() => {
+    const heroWatch = new IntersectionObserver(([e]) => setHeroSeen(e.isIntersecting), { threshold: 0.2 });
+    if (hero.current) heroWatch.observe(hero.current);
+    const sectionWatch = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting || busy.current || lastSection.current === e.target.id) continue;
+          const s = SECTIONS.find((x) => x.id === e.target.id);
+          if (!s) continue;
+          lastSection.current = s.id;
+          say(s.say, s.mood);
+        }
+      },
+      { rootMargin: "-45% 0px -45% 0px" }
+    );
+    document.querySelectorAll("[data-robot]").forEach((el) => sectionWatch.observe(el));
+    return () => {
+      heroWatch.disconnect();
+      sectionWatch.disconnect();
+    };
+  }, [say]);
+
+  const goTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const nextStop = () => {
+    const i = SECTIONS.findIndex((s) => s.id === lastSection.current);
+    goTo(i === SECTIONS.length - 1 ? "start" : SECTIONS[i + 1].id);
+  };
+
+  const controls = (
+    <div className="bot-controls">
+      <button type="button" className="lp-btn lp-btn--small" onClick={nextStop}>
+        Next stop ▶
+      </button>
+      <button type="button" className={`lp-btn lp-btn--small${voice ? " lp-btn--mint" : ""}`} onClick={toggleVoice} aria-pressed={voice}>
+        {voice ? "🔊 Voice on" : "🔈 Voice off"}
+      </button>
+    </div>
+  );
 
   return (
-    <div className="landing-viewport">
-      {/* FLOATING DECORATIVE BACKGROUND SVGS */}
-      <svg className="bg-decor bg-decor--star-1" viewBox="0 0 40 40" aria-hidden="true">
-        <path d="M20 2 Q20 20 38 20 Q20 20 20 38 Q20 20 2 20 Q20 20 20 2 Z" fill="#ffd166" stroke="#1f2547" strokeWidth="2.5" />
-      </svg>
-
-      <svg className="bg-decor bg-decor--brackets" viewBox="0 0 60 40" aria-hidden="true">
-        <rect x="2" y="2" width="56" height="36" rx="10" fill="#b9a7ff" stroke="#1f2547" strokeWidth="2.5" />
-        <path d="M18 14 L12 20 L18 26 M42 14 L48 20 L42 26 M32 12 L28 28" fill="none" stroke="#1f2547" strokeWidth="2.5" strokeLinecap="round" />
-      </svg>
-
-      <svg className="bg-decor bg-decor--squiggle" viewBox="0 0 100 40" aria-hidden="true">
-        <path d="M5 20 Q20 5 35 20 T65 20 T95 20" fill="none" stroke="#4cc9f0" strokeWidth="4" strokeLinecap="round" />
-      </svg>
-
-      <svg className="bg-decor bg-decor--star-2" viewBox="0 0 40 40" aria-hidden="true">
-        <path d="M20 2 Q20 20 38 20 Q20 20 20 38 Q20 20 2 20 Q20 20 20 2 Z" fill="#ff6b9a" stroke="#1f2547" strokeWidth="2.5" />
-      </svg>
-
-      <svg className="bg-decor bg-decor--metro-track" viewBox="0 0 80 80" aria-hidden="true">
-        <path d="M10 70 Q40 70 70 40 L70 10" fill="none" stroke="#3ddc97" strokeWidth="5" strokeLinecap="round" />
-        <circle cx="10" cy="70" r="7" fill="#ffd166" stroke="#1f2547" strokeWidth="2.5" />
-        <circle cx="70" cy="10" r="7" fill="#4cc9f0" stroke="#1f2547" strokeWidth="2.5" />
-      </svg>
-
-      <svg className="bg-decor bg-decor--code-pill" viewBox="0 0 70 34" aria-hidden="true">
-        <rect x="2" y="2" width="66" height="30" rx="15" fill="#ffd166" stroke="#1f2547" strokeWidth="2.5" />
-        <circle cx="22" cy="17" r="3.5" fill="#1f2547" />
-        <circle cx="35" cy="17" r="3.5" fill="#1f2547" />
-        <circle cx="48" cy="17" r="3.5" fill="#1f2547" />
-      </svg>
-
-      <svg className="bg-decor bg-decor--star-3" viewBox="0 0 40 40" aria-hidden="true">
-        <path d="M20 2 Q20 20 38 20 Q20 20 20 38 Q20 20 2 20 Q20 20 20 2 Z" fill="#4cc9f0" stroke="#1f2547" strokeWidth="2.5" />
-      </svg>
-
-      {/* SINGLE UNIFIED TOP NAVIGATION BAR */}
-      <header className="landing-topbar" id="top">
-        <div className="landing-wrap landing-topbar__inner">
-          <button
-            type="button"
-            className="landing-brand"
-            onClick={onOpenStudio}
-            style={{ background: "none", border: 0, padding: 0, font: "inherit" }}
-          >
-            <svg className="brand-mascot" viewBox="-20 -18 40 36" aria-hidden="true" style={{ width: 34, height: 30 }}>
-              <rect x="-17" y="-15" width="34" height="30" rx="12" />
-              <circle cx="-6" cy="-2" r="2.6" />
-              <circle cx="6" cy="-2" r="2.6" />
-              <path d="M-5 6 Q0 9 5 6" />
-            </svg>
-            <span className="brand-name">AndarKaCode</span>
-          </button>
-
-          <nav className="landing-topbar__links">
-            <a href="#pipeline" onClick={scrollTo("pipeline")} className="landing-topbar__link">The Metro Line</a>
-            <a href="#features" onClick={scrollTo("features")} className="landing-topbar__link">What You Get</a>
-          </nav>
-
-          <div className="landing-topbar__actions">
-            <button
-              type="button"
-              className="landing-btn landing-btn--primary"
-              style={{ padding: "8px 18px", fontSize: "0.95rem" }}
-              onClick={onOpenStudio}
+    <div className="lp">
+      <header className="lp-top">
+        <button type="button" className="lp-brand" onClick={() => goTo("top")}>
+          <Mascot />
+          <span>AndarKaCode</span>
+          <small lang="hi">अंदर का कोड</small>
+        </button>
+        <nav className="lp-nav" aria-label="Sections">
+          {NAV.map(([id, name]) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              onClick={(e) => {
+                e.preventDefault();
+                goTo(id);
+              }}
             >
-              <Icons.Studio />
-              <span>Open Studio →</span>
-            </button>
-          </div>
-        </div>
+              {name}
+            </a>
+          ))}
+        </nav>
+        <button type="button" className="lp-btn lp-btn--ink" onClick={onOpenStudio}>
+          Open Studio →
+        </button>
       </header>
 
-      {/* HERO SECTION */}
-      <section className="landing-hero">
-        <div className="landing-wrap">
-          <div className="landing-hero__grid">
-            <div className="landing-hero__copy">
-              <div className="landing-badge">
-                <Icons.Bolt />
-                <span>Phase 1 • Screenshot-Only Synthesis</span>
-              </div>
-              <h1 className="landing-hero__title">
-                Screenshots in.<br />
-                <span className="highlight">A working app out.</span>
-              </h1>
-              <p className="landing-hero__lead">
-                Upload screenshots of an app's UI. AndarKaCode reads the visible elements, derives the App Spec with strict evidence, generates Tailwind pages and an Express 5 backend, and wires them together.
-              </p>
-
-              <div className="landing-hero__cta-group">
-                <button type="button" className="landing-btn landing-btn--primary" onClick={onNewProject}>
-                  <Icons.Upload />
-                  <span>Upload Screenshots &amp; Build</span>
-                </button>
-                <a href="#pipeline" onClick={scrollTo("pipeline")} className="landing-btn landing-btn--secondary">
-                  <Icons.Metro />
-                  <span>The Metro Line</span>
-                </a>
-              </div>
-
-              <div className="landing-hero__proof">
-                <div className="landing-hero__proof-item">
-                  <Icons.Check />
-                  <span>No evidence, no code</span>
-                </div>
-                <div className="landing-hero__proof-item">
-                  <Icons.Check />
-                  <span>Pre-flight verification</span>
-                </div>
-                <div className="landing-hero__proof-item">
-                  <Icons.Check />
-                  <span>Runnable ZIP export</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Interactive Hero Card */}
-            <div className="hero-card">
-              <div className="hero-card__header">
-                <div className="stage-dots">
-                  <span className="stage-dot red"></span>
-                  <span className="stage-dot yellow"></span>
-                  <span className="stage-dot green"></span>
-                </div>
-                <span style={{ fontFamily: "var(--mono)", fontSize: "0.8rem", fontWeight: 700 }}>
-                  andarkacode://live-preview
-                </span>
-                <span className="demo-badge active">WIRED &amp; READY</span>
-              </div>
-
-              <div className="hero-card__body">
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                  <input
-                    type="text"
-                    placeholder="Search mock table..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    style={{
-                      padding: "6px 12px",
-                      border: "1.5px solid var(--ink)",
-                      borderRadius: 6,
-                      fontFamily: "var(--body)",
-                      fontSize: "0.85rem",
-                      width: 170
-                    }}
-                  />
-                  <span className="hero-card__label output">PORT 4001: LIVE</span>
-                </div>
-
-                <table className="demo-table">
-                  <thead>
-                    <tr>
-                      <th>NAME</th>
-                      <th>ROLE</th>
-                      <th>STATUS</th>
-                      <th>ACTION</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredRows.map((row) => (
-                      <tr key={row.id}>
-                        <td style={{ fontWeight: 700 }}>{row.name}</td>
-                        <td>{row.role}</td>
-                        <td>
-                          <span className={`demo-badge ${row.status === "Active" ? "active" : "pending"}`}>
-                            {row.status}
-                          </span>
-                        </td>
-                        <td>
-                          <button
-                            type="button"
-                            onClick={() => toggleStatus(row.id)}
-                            style={{
-                              background: "#fff",
-                              border: "1px solid var(--ink)",
-                              borderRadius: 4,
-                              padding: "2px 8px",
-                              fontSize: "0.72rem",
-                              cursor: "pointer",
-                              boxShadow: "1px 1px 0 var(--ink)"
-                            }}
-                          >
-                            Toggle
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-
-                <div style={{ marginTop: 12, display: "flex", justifyContent: "space-between", fontSize: "0.78rem", color: "var(--ink-soft)" }}>
-                  <span>⚡ Real-time binding via <code className="code">app.js</code></span>
-                  <span>{filteredRows.length} rows • 0 errors</span>
-                </div>
-              </div>
+      <section className="lp-hero" id="top" ref={hero}>
+        <div className="lp-hero__copy">
+          <span className="lp-kicker lp-kicker--pink">Screenshot → working app</span>
+          <h1>
+            Show me a screenshot.
+            <br />
+            <mark>I'll build the app.</mark>
+          </h1>
+          <p className="lp-lead">Pages, backend, database and tests, from one picture of an app. Every button is pressed and checked before you download it.</p>
+          <div className="lp-hero__ctas">
+            <button type="button" className="lp-btn lp-btn--sunny lp-btn--big" onClick={onNewProject}>
+              + Start building
+            </button>
+            <button type="button" className="lp-btn lp-btn--big" onClick={() => goTo("xray")}>
+              Take Andar's tour ↓
+            </button>
+          </div>
+          <div className="lp-guide">
+            <Robot mood={talking ? "talk" : speech.mood} talking={talking} wave={speech.id === 0} size={150} onClick={poke} />
+            <div className="lp-guide__talk">
+              {heroSeen && <Bubble key={speech.id} text={speech.text} onDone={stopTalking} />}
+              {controls}
             </div>
           </div>
         </div>
+        <FeedDemo say={say} busy={busy} />
       </section>
 
-      {/* METRO LINE SECTION (The 8 Real Stations) */}
-      <section className="landing-pipeline-section" id="pipeline">
-        <div className="landing-wrap">
-          <div className="section-head">
-            <span className="section-tag">Pipeline</span>
-            <h2 className="section-h2">The 8-Station Metro Line</h2>
-            <p className="section-sub">
-              Watch every stage of your application build in real-time. The mascot rides along the track as your app progresses from screenshot to production.
-            </p>
-          </div>
+      <Section id="xray" kicker="Station 2 · Read" color="sky" title="X-ray vision" sub="A vision AI reads your screenshot. Then plain rules turn it into a plan, and every line of the plan points at evidence in the picture.">
+        <XRaySection say={say} />
+      </Section>
 
-          <div className="metro-stations-grid">
-            {stations.map((st) => (
-              <div key={st.num} className="metro-card">
-                <span className="metro-card__num">{st.num}</span>
-                <h4 className="metro-card__title">{st.name}</h4>
-                <span className={`metro-card__badge ${st.badgeClass}`}>{st.place}</span>
-                <p className="metro-card__desc">{st.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <Section id="metro" kicker="The pipeline" color="sunny" title="Nine stations, two lanes" sub="Pages and backend are built at the same time, on two different computers. Then they're wired together and tested.">
+        <Metro say={say} busy={busy} />
+      </Section>
 
-      {/* WHAT YOU GET (Actual Features from the README) */}
-      <section className="landing-features-section" id="features">
-        <div className="landing-wrap">
-          <div className="section-head">
-            <span className="section-tag" style={{ background: "var(--mint)" }}>Real Output</span>
-            <h2 className="section-h2">What You Download</h2>
-            <p className="section-sub">
-              No partial prototypes or fake buttons. AndarKaCode delivers a production-grade codebase with zero unnecessary dependencies.
-            </p>
-          </div>
+      <Section id="map" kicker="Where Andar lives" color="mint" title="Free cloud + one GPU laptop" sub="The website, the brain and the database run on free plans. A Windows laptop's GPU draws the pages and Docker tests the apps.">
+        <CloudMap say={say} />
+      </Section>
 
-          <div className="features-grid">
-            {features.map((feat, idx) => (
-              <div key={idx} className="feature-box">
-                <div className={`feature-box__icon ${feat.iconClass}`}>{feat.icon}</div>
-                <h3 className="feature-box__title">{feat.title}</h3>
-                <p className="feature-box__text">{feat.desc}</p>
-                <span className="feature-box__pill">{feat.pill}</span>
-              </div>
-            ))}
-          </div>
+      <Section id="checks" kicker="Station 8 · Check" color="pink" title="Every button, pressed" sub="The whole app runs in a sandbox with a throwaway database. A button only passes when its result really reaches the database.">
+        <Checks say={say} busy={busy} />
+      </Section>
 
-          {/* Quick Call to Action Banner */}
-          <div className="landing-cta">
-            <h2 className="landing-cta__title">Start with a screenshot.</h2>
-            <p className="landing-cta__text">
-              Drop 1 to 10 screenshots into the Studio and get your full-stack app in minutes.
-            </p>
-            <button
-              type="button"
-              className="landing-btn landing-btn--primary"
-              style={{ fontSize: "1.15rem", padding: "14px 32px" }}
-              onClick={onNewProject}
-            >
-              <Icons.Upload />
-              <span>Launch Project Builder</span>
+      <Section id="download" kicker="Station 9 · Ready" color="lilac" title="A real project you own" sub="Download a zip: your pages, an Express + MongoDB backend, its tests, a README with the evidence, and Andar's report.">
+        <Download say={say} />
+      </Section>
+
+      <Section id="powers" kicker="And more" color="sky" title="Andar's other powers">
+        <Powers say={say} />
+      </Section>
+
+      <Section id="ask" kicker="Questions" color="sunny" title="Ask Andar">
+        <Ask say={say} />
+      </Section>
+
+      <section className="lp-final" id="start">
+        <Robot mood="proud" wave size={170} onClick={poke} />
+        <div>
+          <h2>Your screenshot is waiting.</h2>
+          <p>Drop it in, watch the metro line, and download an app that has already passed its tests.</p>
+          <div className="lp-hero__ctas">
+            <button type="button" className="lp-btn lp-btn--sunny lp-btn--big" onClick={onNewProject}>
+              + Start building
+            </button>
+            <button type="button" className="lp-btn lp-btn--big" onClick={onOpenStudio}>
+              Open Studio →
             </button>
           </div>
         </div>
       </section>
 
-      {/* PROMINENT FOOTER */}
-      <footer className="landing-footer">
-        <div className="landing-wrap">
-          <div className="landing-footer__grid">
-            <div>
-              <div className="landing-footer__brand-title">
-                <svg className="brand-mascot" viewBox="-20 -18 40 36" aria-hidden="true" style={{ width: 32, height: 28 }}>
-                  <rect x="-17" y="-15" width="34" height="30" rx="12" />
-                  <circle cx="-6" cy="-2" r="2.6" />
-                  <circle cx="6" cy="-2" r="2.6" />
-                  <path d="M-5 6 Q0 9 5 6" />
-                </svg>
-                <span>AndarKaCode</span>
-              </div>
-              <p className="landing-footer__desc">
-                Screenshots in, a working app out. Building the code that is hidden inside your screenshots.
-              </p>
-            </div>
-
-            <div>
-              <h4 className="landing-footer__col-title">Navigation</h4>
-              <ul className="landing-footer__links">
-                <li><a href="#pipeline" onClick={scrollTo("pipeline")} className="landing-footer__link">The Metro Line</a></li>
-                <li><a href="#features" onClick={scrollTo("features")} className="landing-footer__link">What You Get</a></li>
-                <li><a href="#top" onClick={(e) => { e.preventDefault(); onOpenStudio(); }} className="landing-footer__link">Open Studio</a></li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="landing-footer__col-title">About Phase 1</h4>
-              <ul className="landing-footer__links">
-                <li><span style={{ color: "var(--ink-soft)" }}>Screenshot-only synthesis</span></li>
-                <li><span style={{ color: "var(--ink-soft)" }}>Node 22 + React 19 + Express 5</span></li>
-                <li><span style={{ color: "var(--ink-soft)" }}>Tested Red → Green</span></li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="landing-footer__bottom">
-            <span>© AndarKaCode • Phase 1</span>
-            <span>Evidence-driven app synthesis • Node 22</span>
-          </div>
-        </div>
+      <footer className="lp-foot">
+        <Mascot />
+        <span>AndarKaCode · अंदर का कोड · the code inside your screenshot</span>
       </footer>
+
+      {!heroSeen && (
+        <aside className={`lp-dock${docked ? "" : " lp-dock--small"}`} aria-label="Andar, your guide">
+          {docked && (
+            <div className="lp-dock__talk">
+              <Bubble key={speech.id} text={speech.text} onDone={stopTalking} side="right" />
+              {controls}
+            </div>
+          )}
+          <Robot mood={docked && talking ? "talk" : speech.mood} talking={docked && talking} size={docked ? 104 : 64} onClick={docked ? poke : () => setDocked(true)} />
+          {docked && (
+            <button type="button" className="lp-dock__hide" onClick={() => setDocked(false)} aria-label="Make Andar small">
+              –
+            </button>
+          )}
+        </aside>
+      )}
     </div>
   );
 }
