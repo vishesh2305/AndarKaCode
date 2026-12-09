@@ -154,7 +154,7 @@ export const STATIONS = {
       ["Built in", s.builtIn !== null && s.builtIn !== undefined ? `${s.builtIn} s` : null],
       ["Pages lane", s.lanes ? `${s.lanes.pages} s` : null],
       ["Backend lane", s.lanes ? `${s.lanes.backend} s` : null],
-      ["Waited for", s.lanes ? (s.lanes.slower === "pages" ? "the pages (Laptop B)" : "the backend (custom buttons)") : null],
+      ["Waited for", s.lanes ? (s.lanes.slower === "pages" ? "the pages (Windows GPU)" : "the backend (custom buttons)") : null],
     ],
   },
 };

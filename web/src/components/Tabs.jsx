@@ -388,7 +388,7 @@ export function Pages({ project, pages, wired, onChange = () => {} }) {
       ) : view === "side-by-side" ? (
         <p className="muted">Original screenshot on the left, {liveUrl ? "live working app" : "built page"} on the right.</p>
       ) : view === "built" ? (
-        <p className="muted">A drawing only: the page as Laptop B drew it, with the screenshots' sample data. Its buttons don't save anything. Choose Live to use the working app.</p>
+        <p className="muted">A drawing only: the page as the Windows GPU drew it, with the screenshots' sample data. Its buttons don't save anything. Choose Live to use the working app.</p>
       ) : (
         <p className="muted live-foot">
           The working app on a test database, started with the screenshots' rows: every button works, and what you change is saved there. It stops after 15 minutes without use, and its test data is deleted.{" "}
