@@ -1,5 +1,6 @@
 import React from "react";
 import { gpuLight } from "../gateway-light.js";
+import { Wordmark } from "./Wordmark.jsx";
 
 // Custom vector SVGs (clean 2.2px stroke, no emojis)
 const MacServerIcon = () => (
@@ -85,7 +86,7 @@ export function Header({ health, user, onSignOut, onKeys, onReport, onToggleLand
           <circle cx="6" cy="-2" r="2.6" />
           <path d="M-5 6 Q0 9 5 6" />
         </svg>
-        <span className="brand-name">AndarKaCode</span>
+        <Wordmark className="brand-name" />
       </button>
 
       <div className="lights">

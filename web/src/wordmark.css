@@ -1,0 +1,139 @@
+/* The playful name (Wordmark.jsx). Each letter: an outer span (.wm-l) acts out the scene, an inner one
+   (.wm-g) reacts to the cursor, so both can move at once. --i: the letter's place, --c: its colour. */
+.wm {
+  display: inline-flex;
+  white-space: nowrap;
+  position: relative;
+}
+.wm-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.wm-l {
+  display: inline-block;
+  transform-origin: 50% 100%;
+}
+.wm-g {
+  display: inline-block;
+  transform-origin: 50% 100%;
+  text-shadow: 2px 2px 0 var(--c);
+}
+
+/* On load: the letters fall into place, tumbling. */
+.wm--assemble .wm-l {
+  animation: wm-drop 0.75s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  animation-delay: calc(var(--i) * 60ms);
+}
+@keyframes wm-drop {
+  from { transform: translateY(-160%) rotate(var(--r)); opacity: 0; }
+  50% { opacity: 1; }
+  to { transform: none; }
+}
+
+/* Wave: a hop down the line, with squash and stretch. */
+.wm--wave .wm-l {
+  animation: wm-hop 0.65s ease both;
+  animation-delay: calc(var(--i) * 65ms);
+}
+@keyframes wm-hop {
+  0%, 100% { transform: none; }
+  20% { transform: scale(1.12, 0.85); }
+  45% { transform: translateY(-38%) scale(0.92, 1.1); }
+  72% { transform: scale(1.15, 0.82); }
+  88% { transform: scale(0.97, 1.04); }
+}
+
+/* Squeeze: "Andar" and "Code" push in on "Ka", which squishes, then pops up and knocks them back. */
+.wm--squeeze .wm-andar { animation: wm-push-r 1.2s ease both; }
+.wm--squeeze .wm-code { animation: wm-push-l 1.2s ease both; }
+.wm--squeeze .wm-ka { animation: wm-squish 1.2s ease both; }
+@keyframes wm-push-r {
+  0%, 100% { transform: none; }
+  30%, 45% { transform: translateX(0.16em); }
+  62% { transform: translateX(-0.14em) rotate(-8deg); }
+  80% { transform: translateX(0.03em); }
+}
+@keyframes wm-push-l {
+  0%, 100% { transform: none; }
+  30%, 45% { transform: translateX(-0.16em); }
+  62% { transform: translateX(0.14em) rotate(8deg); }
+  80% { transform: translateX(-0.03em); }
+}
+@keyframes wm-squish {
+  0%, 100% { transform: none; }
+  30%, 45% { transform: scale(0.55, 1.3); }
+  62% { transform: translateY(-48%) scale(1.25, 0.9) rotate(-10deg); }
+  80% { transform: scale(1.12, 0.88); }
+}
+
+/* Domino: each one tips into the next; the last falls flat, then they all get back up. */
+.wm--domino .wm-l {
+  transform-origin: 100% 100%;
+  animation: wm-domino 1.7s ease-in-out both;
+  animation-delay: calc(var(--i) * 70ms);
+}
+.wm--domino .wm-l:last-child { --fall: 75deg; }
+@keyframes wm-domino {
+  0%, 100% { transform: none; }
+  16%, 55% { transform: rotate(var(--fall, 22deg)); }
+  70% { transform: rotate(-8deg); }
+  84% { transform: rotate(3deg); }
+}
+
+/* Flip: a 3D somersault down the line, each letter blushing its colour mid-air. */
+.wm--flip .wm-l {
+  animation: wm-flip 0.8s ease-in-out both;
+  animation-delay: calc(var(--i) * 60ms);
+}
+@keyframes wm-flip {
+  from { transform: perspective(300px) rotateY(0); }
+  50% { color: var(--c); }
+  to { transform: perspective(300px) rotateY(360deg); }
+}
+
+/* Scatter: they burst apart, spin, and snap back together. */
+.wm--scatter .wm-l {
+  animation: wm-scatter 1.4s cubic-bezier(0.5, 0, 0.3, 1.4) both;
+  animation-delay: calc(var(--i) * 20ms);
+}
+@keyframes wm-scatter {
+  0%, 100% { transform: none; }
+  35%, 50% { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); }
+}
+
+/* Peekaboo: they duck down one by one from the end, then pop back up. */
+.wm--peek .wm-l {
+  animation: wm-peek 1.8s ease both;
+  animation-delay: calc((10 - var(--i)) * 55ms);
+}
+@keyframes wm-peek {
+  0%, 100% { transform: none; }
+  15%, 52% { transform: scaleY(0.12); }
+  62% { transform: translateY(-32%) scaleY(1.2); }
+  76% { transform: scale(1.1, 0.9); }
+}
+
+/* The cursor: the letter under it jumps, its neighbours lean out of the way. */
+.wm-poke { animation: wm-poke 0.55s ease both; }
+.wm-lean-l { animation: wm-lean-l 0.55s ease both; }
+.wm-lean-r { animation: wm-lean-r 0.55s ease both; }
+@keyframes wm-poke {
+  35% { transform: translateY(-42%) rotate(-12deg) scale(1.15); }
+  65% { transform: scale(1.12, 0.84); }
+}
+@keyframes wm-lean-l {
+  35% { transform: translateX(-10%) rotate(-16deg); }
+}
+@keyframes wm-lean-r {
+  35% { transform: translateX(10%) rotate(16deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wm-l,
+  .wm-g {
+    animation: none !important;
+  }
+}

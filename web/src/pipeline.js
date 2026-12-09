@@ -14,9 +14,6 @@ const savedBy = (pieces) => pieces.reduce((sum, m) => sum + (m?.seconds ?? 0), 0
 
 const fromJob = (job) => (job?.status === "done" ? "done" : job?.status === "failed" ? "failed" : "active");
 
-/** Which view the Pages tab opens on: the working app once it is Ready, otherwise Laptop B's drawing. */
-export const startView = (project) => (project.state === "READY" ? "live" : "built");
-
 export function pipelineStatus(project, now = Date.now()) {
   const jobs = project.jobs ?? [];
   const latest = (kind, match = () => true) => jobs.filter((j) => j.kind === kind && match(j)).at(-1);

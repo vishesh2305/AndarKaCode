@@ -71,7 +71,6 @@ export const TICKS = [
   "Backup app downloaded and running on the Mac",
   "Mac: Do Not Disturb on, other apps closed",
   "Browser zoom big enough for the back row",
-  "Volume up (Andar's voice)",
   "Landing page in one tab, Studio in another",
   "Start the live build first, present the landing page while it runs",
 ];

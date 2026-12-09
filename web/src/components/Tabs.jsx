@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { fixWords, pageFixes, pickFrom } from "../fix.js";
-import { startView } from "../pipeline.js";
 import { CodeSandbox } from "./CodeSandbox.jsx";
 
 // Step 54a: draw a box around a part of the page, say what's wrong, and only that part is fixed.
@@ -225,21 +224,17 @@ export function Pages({ project, pages, wired, onChange = () => {} }) {
     if (!ready.includes(page) && ready.length) setPage(ready[0]);
   }, [ready.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // A new spec version means a new app. Once it is Ready, open on the working app (started with the
-  // screenshots' rows); before that, show Laptop B's drawing.
-  const opensLive = startView(project) === "live" && wired;
+  // A new spec version means a new app: open on the page as built; Live starts only when it is pressed.
   // A region fix (Step 54a) keeps the "Fix a part" view while the page is fixed and checked again.
   const fixingHere = view === "fix";
   useEffect(() => {
     setLive({ url: null, credentials: null, error: null, starting: false });
-    if (fixingHere) return;
-    if (opensLive) goLive({ fresh: true });
-    else setView("built");
-  }, [project.id, project.contract?.hash, opensLive]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!fixingHere) setView("built");
+  }, [project.id, project.contract?.hash]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function goLive({ fresh = false } = {}) {
+  async function goLive() {
     setView("live");
-    if (live.url && !fresh) return;
+    if (live.url) return;
     setLive((l) => ({ ...l, starting: true, error: null }));
     try {
       const preview = await api.startPreview(project.id);

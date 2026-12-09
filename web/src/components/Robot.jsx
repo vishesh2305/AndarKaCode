@@ -135,19 +135,6 @@ export function useTyped(text, onDone) {
   return shown;
 }
 
-// Out loud, with the browser's own voice: a little higher, like a small robot.
-export function speak(text) {
-  const synth = window.speechSynthesis;
-  if (!synth) return;
-  synth.cancel();
-  const words = new SpeechSynthesisUtterance(text.replace(/[^\p{L}\p{N}\s.,!?'%:/-]/gu, ""));
-  const voices = synth.getVoices();
-  words.voice = voices.find((v) => /en-IN/i.test(v.lang)) ?? voices.find((v) => /^en/i.test(v.lang)) ?? null;
-  words.pitch = 1.5;
-  words.rate = 1.05;
-  synth.speak(words);
-}
-
 /** Andar's speech bubble: the words typed out (read whole by screen readers). Remount it (key) for a new line. */
 export function Bubble({ text, onDone, side = "left" }) {
   const shown = useTyped(text, onDone);
