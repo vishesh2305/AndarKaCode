@@ -19,7 +19,7 @@ import { finishedNow, pageTitle } from "./build.js";
 import { pipelineStatus } from "./pipeline.js";
 import { signInView } from "./sign-in.js";
 
-const TABS = ["Screenshots", "Plan", "Pages", "Backend"];
+const TABS = ["Screenshots", "Plan", "Pages", "Code & Sandbox"];
 
 const TAB_ICONS = {
   Screenshots: (
@@ -43,7 +43,7 @@ const TAB_ICONS = {
       <line x1="2" y1="8" x2="22" y2="8" />
     </svg>
   ),
-  Backend: (
+  "Code & Sandbox": (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 6 }}>
       <polyline points="16 18 22 12 16 6" />
       <polyline points="8 6 2 12 8 18" />
@@ -51,17 +51,27 @@ const TAB_ICONS = {
   ),
 };
 
-// Links to a view: #/signin, #/landing, #/new, #/keys, #/p/<projectId>, #/p/<projectId>/<tab>
+// Links to a view: #/landing, #/studio, #/signin, #/new, #/keys, #/p/<projectId>, #/p/<projectId>/<tab>
 function readHash() {
   const hash = window.location.hash;
   const [, kind, id, tab] = hash.split("/");
-  const named = TABS.find((t) => t.toLowerCase() === (tab ?? "").toLowerCase());
+  const normalizedTab = (tab ?? "").toLowerCase();
+  const named =
+    normalizedTab === "backend" || normalizedTab === "code" || normalizedTab === "code & sandbox"
+      ? "Code & Sandbox"
+      : TABS.find((t) => t.toLowerCase() === normalizedTab);
+  const signin = kind === "signin" || hash === "#signin" || hash === "#/signin";
+  const creating = kind === "new";
+  const keys = kind === "keys";
+  const selectedId = kind === "p" ? id ?? null : null;
+  const studio = kind === "studio" || creating || keys || Boolean(selectedId);
   return {
-    signin: kind === "signin" || hash === "#signin" || hash === "#/signin",
-    landing: kind === "landing" || hash === "#landing" || hash === "#/landing",
-    creating: kind === "new",
-    keys: kind === "keys",
-    selectedId: kind === "p" ? id ?? null : null,
+    signin,
+    landing: kind === "landing" || hash === "#landing" || hash === "#/landing" || (!studio && !signin),
+    studio,
+    creating,
+    keys,
+    selectedId,
     tab: named ?? "Screenshots"
   };
 }
@@ -83,20 +93,26 @@ function usePolling(load, ms, deps) {
   }, deps); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-// Step 29: with sign-in on (AUTH=on), the sign-in screen until there is a session.
+// Landing page is always the entry page; entering the Studio checks sign-in when AUTH=on.
 export function App() {
   const [me, setMe] = useState(null);
-  const [previewSignIn, setPreviewSignIn] = useState(readHash().signin);
+  const initial = readHash();
+  const hasAuthParam = window.location.search.includes("auth=");
+  const [showLanding, setShowLanding] = useState(initial.landing && !hasAuthParam);
+  const [previewSignIn, setPreviewSignIn] = useState(initial.signin);
+  const [intentNew, setIntentNew] = useState(initial.creating);
   const loadMe = useCallback(() => api.me().then(setMe, () => setMe({ auth: false, user: null })), []);
 
   useEffect(() => {
     const onHashChange = () => {
       const h = readHash();
       if (h.signin !== previewSignIn) setPreviewSignIn(h.signin);
+      if (h.landing !== showLanding) setShowLanding(h.landing);
+      if (h.creating) setIntentNew(true);
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
-  }, [previewSignIn]);
+  }, [previewSignIn, showLanding]);
 
   useEffect(() => {
     loadMe();
@@ -104,49 +120,49 @@ export function App() {
     return () => window.removeEventListener("signed-out", loadMe);
   }, [loadMe]);
 
-  const view = signInView(me, window.location.search);
-  if (!previewSignIn && view.show === "loading") return <p className="empty">Loading…</p>;
-  if (previewSignIn || view.show === "sign-in") {
+  const enterStudio = useCallback((startNew = false) => {
+    setPreviewSignIn(false);
+    setShowLanding(false);
+    setIntentNew(startNew);
+    window.location.hash = startNew ? "#/new" : "#/studio";
+  }, []);
+
+  const goLanding = useCallback(() => {
+    setPreviewSignIn(false);
+    setIntentNew(false);
+    setShowLanding(true);
+    window.location.hash = "#/landing";
+  }, []);
+
+  if (showLanding && !previewSignIn) {
     return (
-      <SignIn
-        view={view}
-        onBack={
-          view.show !== "sign-in"
-            ? () => {
-                setPreviewSignIn(false);
-                if (window.location.hash.includes("signin")) window.location.hash = "";
-              }
-            : undefined
-        }
+      <LandingPage
+        onOpenStudio={() => enterStudio(false)}
+        onNewProject={() => enterStudio(true)}
       />
     );
   }
-  const signOut = () => api.signOut().finally(() => (window.history.replaceState(null, "", "/"), loadMe()));
-  return <Builder user={view.user} onSignOut={signOut} />;
+
+  const view = signInView(me, window.location.search);
+  if (!previewSignIn && view.show === "loading") return <p className="empty">Loading…</p>;
+  if (previewSignIn || view.show === "sign-in") {
+    return <SignIn view={view} onBack={goLanding} />;
+  }
+  const signOut = () => api.signOut().finally(() => (window.history.replaceState(null, "", "/#/landing"), goLanding(), loadMe()));
+  return <Builder user={view.user} onSignOut={signOut} onGoLanding={goLanding} initialCreating={intentNew} />;
 }
 
-function Builder({ user, onSignOut }) {
+function Builder({ user, onSignOut, onGoLanding, initialCreating }) {
   const [health, setHealth] = useState(null);
   const [projects, setProjects] = useState([]);
   const initial = readHash();
-  const [showLanding, setShowLanding] = useState(initial.landing);
-  const [zoom, setZoom] = useState(false);
   const [selectedId, setSelectedId] = useState(initial.selectedId);
-  const [creating, setCreating] = useState(initial.creating);
+  const [creating, setCreating] = useState(initial.creating || initialCreating);
   const [showKeys, setShowKeys] = useState(initial.keys && Boolean(user)); // Step 31b
   const [showReport, setShowReport] = useState(false); // Step 35
   const [project, setProject] = useState(null);
   const [station, setStation] = useState(null); // null = follow the current station
   const [tab, setTab] = useState(initial.tab);
-
-  useEffect(() => {
-    const onHashChange = () => {
-      const h = readHash();
-      if (h.landing !== showLanding) setShowLanding(h.landing);
-    };
-    window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
-  }, [showLanding]);
 
   usePolling(() => api.health().then(setHealth, () => setHealth({ db: false, gateway: null })), 5000, []);
   usePolling(() => api.projects().then(setProjects), 4000, []);
@@ -158,12 +174,11 @@ function Builder({ user, onSignOut }) {
 
   // Open the newest project on first load; start with the upload form when there are none.
   useEffect(() => {
-    if (selectedId || creating || showLanding) return;
+    if (selectedId || creating) return;
     if (projects.length) setSelectedId(projects[0].id);
-  }, [projects, selectedId, creating, showLanding]);
+  }, [projects, selectedId, creating]);
 
   const select = useCallback((id) => {
-    setShowLanding(false);
     setShowKeys(false);
     setCreating(false);
     setSelectedId(id);
@@ -208,61 +223,29 @@ function Builder({ user, onSignOut }) {
 
   // Keep the address bar in step with what is shown.
   useEffect(() => {
-    const hash = showLanding
-      ? "#/landing"
-      : showKeys
-        ? "#/keys"
-        : creating
-          ? "#/new"
-          : selectedId
-            ? `#/p/${selectedId}/${tab.toLowerCase()}`
-            : "";
+    const hash = showKeys
+      ? "#/keys"
+      : creating
+        ? "#/new"
+        : selectedId
+          ? `#/p/${selectedId}/${tab.toLowerCase()}`
+          : "#/studio";
     if (hash && window.location.hash !== hash) window.history.replaceState(null, "", hash);
-  }, [showLanding, showKeys, creating, selectedId, tab]);
+  }, [showKeys, creating, selectedId, tab]);
 
   const status = project ? pipelineStatus(project) : null;
   const shown = station ?? status?.current;
   const showForm = creating || (!selectedId && projects.length === 0);
 
-  const openStudio = () => {
-    setShowLanding(false);
-    window.location.hash = "";
-    if (!selectedId && projects.length) setSelectedId(projects[0].id);
-  };
-
-  const openNewProject = () => {
-    setShowLanding(false);
-    setShowKeys(false);
-    setCreating(true);
-    window.location.hash = "#/new";
-  };
-
-  if (showLanding) {
-    return (
-      <>
-        {showReport && <ReportProblem projectId={selectedId} onClose={() => setShowReport(false)} />}
-        <LandingPage
-          onOpenStudio={openStudio}
-          onNewProject={openNewProject}
-        />
-      </>
-    );
-  }
-
   return (
-    <div className={`app${zoom ? " app--zoom" : ""}`}>
+    <div className="app">
       <Header
         health={health}
         user={user}
         onSignOut={onSignOut}
         onKeys={() => setShowKeys(true)}
         onReport={() => setShowReport(true)}
-        onToggleLanding={() => {
-          setShowLanding(true);
-          window.location.hash = "#/landing";
-        }}
-        zoom={zoom}
-        onToggleZoom={() => setZoom((z) => !z)}
+        onToggleLanding={onGoLanding}
       />
       {showReport && <ReportProblem projectId={selectedId} onClose={() => setShowReport(false)} />}
       <div className="layout">
@@ -343,7 +326,7 @@ function Builder({ user, onSignOut }) {
                   {tab === "Screenshots" && <Screenshots project={project} />}
                   {tab === "Plan" && <Plan project={project} />}
                   {tab === "Pages" && <Pages project={project} pages={status.stations.pages.pages} wired={status.stations.wire.status === "done"} onChange={() => api.project(project.id).then(setProject)} />}
-                  {tab === "Backend" && <Backend project={project} ready={status.stations.backend.status === "done"} />}
+                  {tab === "Code & Sandbox" && <Backend project={project} ready={status.stations.backend.status === "done"} />}
                 </div>
               </>
             )}
