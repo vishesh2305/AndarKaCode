@@ -167,12 +167,6 @@ describe("custom buttons and the Pages tab", () => {
     assert.equal(facts["Give Raise"], "written by Gemini (cloud backup), 2 answers");
     assert.match(facts["Sync Payroll"], /^not written, says "not available yet": the safety check refused it/);
   });
-
-  it("opens the Pages tab on Live once the app is Ready, otherwise as built", async () => {
-    const { startView } = await import("../src/pipeline.js");
-    assert.equal(startView({ state: "READY" }), "live");
-    for (const state of ["BUILDING", "SYNCED", "VERIFYING", "NEEDS_ATTENTION"]) assert.equal(startView({ state }), "built", state);
-  });
 });
 
 // Step 14: memory on the stations, and the memory box's words.

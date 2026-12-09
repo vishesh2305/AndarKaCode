@@ -97,12 +97,12 @@ export const FILES = [
 
 /** Flip cards: what else Andar can do. */
 export const POWERS = [
-  { icon: "🔑", title: "Your own AI key", back: "Add a Gemini, OpenAI, Anthropic, Groq or OpenRouter key. It's checked, stored encrypted, and only its last 4 characters are ever shown." },
-  { icon: "🧠", title: "Memory", back: "Built a similar screen before? I reuse the work that matches, so the next build is faster. 'Start fresh' turns it off." },
-  { icon: "🩹", title: "Fix a part", back: "Don't like one table or button? Fix just that part: only it changes, then the app is checked again." },
-  { icon: "📝", title: "A brief", back: "Tell me what the screenshot can't show, like 'salary is in rupees'. It goes into the plan." },
-  { icon: "🛡️", title: "Guardrails", back: "Screenshots and briefs are checked first. Copies of real brands or unsafe requests are held for review." },
-  { icon: "⏹️", title: "Stop and Retry", back: "Stop a build any time. Retry goes on from the step that stopped: finished parts are kept." },
+  { icon: "key", title: "Your own AI key", back: "Add a Gemini, OpenAI, Anthropic, Groq or OpenRouter key. It's checked, stored encrypted, and only its last 4 characters are ever shown." },
+  { icon: "memory", title: "Memory", back: "Built a similar screen before? I reuse the work that matches, so the next build is faster. 'Start fresh' turns it off." },
+  { icon: "fix", title: "Fix a part", back: "Don't like one table or button? Fix just that part: only it changes, then the app is checked again." },
+  { icon: "brief", title: "A brief", back: "Tell me what the screenshot can't show, like 'salary is in rupees'. It goes into the plan." },
+  { icon: "guard", title: "Guardrails", back: "Screenshots and briefs are checked first. Copies of real brands or unsafe requests are held for review." },
+  { icon: "retry", title: "Stop and Retry", back: "Stop a build any time. Retry goes on from the step that stopped: finished parts are kept." },
 ];
 
 /** Ask the robot. */

@@ -1,11 +1,13 @@
 // The landing page (Step D): the product explained by Andar, a robot guide. Andar talks in a speech
-// bubble (and out loud, with Voice on), reacts to each section as it scrolls into view, and runs the
+// bubble, reacts to each section as it scrolls into view, and runs the
 // demos: feed it a screenshot, X-ray vision, the metro line, the free-cloud map, the button checks, the zip.
 // The words are in ../landing.js; the robot is Robot.jsx; the look is ../landing.css.
 import { useCallback, useEffect, useRef, useState } from "react";
 import "../landing.css";
 import { CHECKS, FILES, FOUND, HELLO, PLAN_LINES, POKES, POWERS, QUESTIONS, RUN, SECTIONS, STATIONS, XRAY } from "../landing.js";
-import { Bubble, Robot, speak } from "./Robot.jsx";
+import { Bubble, Robot } from "./Robot.jsx";
+import { PowerIcon } from "./PowerIcon.jsx";
+import { Wordmark } from "./Wordmark.jsx";
 
 // Timeouts that all stop when the component goes away or a demo starts again.
 function useTimers() {
@@ -559,7 +561,7 @@ function Powers({ say }) {
         >
           <span className="lp-card__inner">
             <span className="lp-card__front">
-              <span className="lp-card__icon">{p.icon}</span>
+              <span className="lp-card__icon"><PowerIcon name={p.icon} /></span>
               <strong>{p.title}</strong>
               <small>tap to flip</small>
             </span>
@@ -634,10 +636,8 @@ const NAV = [
 export function LandingPage({ onOpenStudio, onNewProject }) {
   const [speech, setSpeech] = useState({ text: HELLO, mood: "happy", id: 0 });
   const [talking, setTalking] = useState(true);
-  const [voice, setVoice] = useState(false);
   const [heroSeen, setHeroSeen] = useState(true);
   const [docked, setDocked] = useState(true);
-  const voiceOn = useRef(false);
   const busy = useRef(false); // a demo is talking: sections coming into view wait
   const lastSection = useRef(null);
   const pokes = useRef(0);
@@ -646,17 +646,9 @@ export function LandingPage({ onOpenStudio, onNewProject }) {
   const say = useCallback((text, mood = "talk") => {
     setSpeech((s) => ({ text, mood, id: s.id + 1 }));
     setTalking(true);
-    if (voiceOn.current) speak(text);
   }, []);
   const stopTalking = useCallback(() => setTalking(false), []);
 
-  const toggleVoice = () => {
-    voiceOn.current = !voiceOn.current;
-    setVoice(voiceOn.current);
-    if (voiceOn.current) speak(speech.text);
-    else window.speechSynthesis?.cancel();
-  };
-  useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
   const poke = () => {
     const n = pokes.current++ % POKES.length;
@@ -698,9 +690,6 @@ export function LandingPage({ onOpenStudio, onNewProject }) {
       <button type="button" className="lp-btn lp-btn--small" onClick={nextStop}>
         Next stop ▶
       </button>
-      <button type="button" className={`lp-btn lp-btn--small${voice ? " lp-btn--mint" : ""}`} onClick={toggleVoice} aria-pressed={voice}>
-        {voice ? "🔊 Voice on" : "🔈 Voice off"}
-      </button>
     </div>
   );
 
@@ -709,7 +698,7 @@ export function LandingPage({ onOpenStudio, onNewProject }) {
       <header className="lp-top">
         <button type="button" className="lp-brand" onClick={() => goTo("top")}>
           <Mascot />
-          <span>AndarKaCode</span>
+          <Wordmark />
           <small lang="hi">अंदर का कोड</small>
         </button>
         <nav className="lp-nav" aria-label="Sections">

@@ -179,7 +179,6 @@ button.bot:active svg { transform: scale(0.94) rotate(-4deg); }
   cursor: pointer;
 }
 .andar-btn:active { transform: translate(2px, 2px); box-shadow: none; }
-.andar-btn--on { background: var(--mint); }
 .andar-peek {
   display: inline-flex;
   align-items: center;

@@ -1,9 +1,9 @@
 // Step D2: Andar in the Studio. Above the metro line it says what the build is doing right now (from
-// studio-andar.js), out loud with Voice on; when the watched build becomes READY it celebrates with
+// studio-andar.js); when the watched build becomes READY it celebrates with
 // confetti. Hide puts it away (remembered in this browser).
 import { useEffect, useMemo, useState } from "react";
 import { andarLine } from "../studio-andar.js";
-import { Bubble, Robot, speak } from "./Robot.jsx";
+import { Bubble, Robot } from "./Robot.jsx";
 
 const remembered = (name, fallback) => {
   try {
@@ -61,7 +61,6 @@ export function Confetti({ burst }) {
 export function StudioAndar({ project, status, celebrate }) {
   const said = andarLine(project, status);
   const [hidden, setHidden] = useState(() => remembered("andar-hidden", "no") === "yes");
-  const [voice, setVoice] = useState(() => remembered("andar-voice", "off") === "on");
   const [talking, setTalking] = useState(true);
   const key = said?.key;
   const text = said?.text;
@@ -70,22 +69,12 @@ export function StudioAndar({ project, status, celebrate }) {
   useEffect(() => {
     if (!text) return;
     setTalking(true);
-    if (voice && !hidden) speak(text);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
   if (!said) return null;
-  const toggleVoice = () => {
-    const on = !voice;
-    setVoice(on);
-    remember("andar-voice", on ? "on" : "off");
-    if (on) speak(said.text);
-    else window.speechSynthesis?.cancel();
-  };
   const toggleHidden = () => {
     remember("andar-hidden", hidden ? "no" : "yes");
-    if (!hidden) window.speechSynthesis?.cancel();
     setHidden(!hidden);
   };
 
@@ -104,9 +93,6 @@ export function StudioAndar({ project, status, celebrate }) {
       <div className="andar-studio__talk">
         <Bubble key={key} text={said.text} onDone={() => setTalking(false)} />
         <div className="bot-controls">
-          <button type="button" className={`andar-btn${voice ? " andar-btn--on" : ""}`} onClick={toggleVoice} aria-pressed={voice}>
-            {voice ? "🔊 Voice on" : "🔈 Voice off"}
-          </button>
           <button type="button" className="andar-btn" onClick={toggleHidden}>
             Hide Andar
           </button>
