@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import "../robot.css";
 
-export function Robot({ mood = "happy", talking = false, wave = false, size = 160, onClick, label = "Andar the robot" }) {
+export function Robot({ mood = "happy", talking = false, wave = false, size = 160, onClick, label = "The robot guide" }) {
   const ref = useRef(null);
   const [look, setLook] = useState({ x: 0, y: 0 });
 

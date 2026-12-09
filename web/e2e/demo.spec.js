@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { HEALTHY, installApi } from "./mock-api.js";
 
-test("all green: Andar says go", async ({ page }) => {
+test("all green: the robot says go", async ({ page }) => {
   await installApi(page);
   await page.goto("/#/demo");
   await expect(page.locator(".demo-verdict")).toHaveText("All green. Go and wow them!");

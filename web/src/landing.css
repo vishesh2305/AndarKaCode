@@ -119,10 +119,6 @@
   color: var(--ink);
   font: 800 1.4rem var(--display);
 }
-.lp-brand small {
-  font: 600 0.95rem var(--display);
-  color: var(--ink-soft);
-}
 .lp-mascot {
   width: 40px;
   height: 36px;
@@ -835,7 +831,6 @@
 @media (max-width: 560px) {
   .lp-powers { grid-template-columns: 1fr; }
   .lp-app__add { grid-template-columns: 1fr 1fr; }
-  .lp-brand small { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

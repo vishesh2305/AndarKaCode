@@ -42,7 +42,7 @@ export function demoChecks({ health, ms = 0, projects, now = Date.now() }) {
       label: "Latest build worked (the AI answers)",
       ok: latest?.state === "READY",
       detail: latest ? `${latest.name}: ${latest.state === "READY" ? "READY" : "needs attention"}, ${since(latest.createdAt, now)}` : "no finished build yet",
-      fix: "Run one build now, in Auto mode, and watch Andar.",
+      fix: "Run one build now, in Auto mode, and watch the robot.",
       link: latest && `#/p/${latest.id}`,
     },
     {

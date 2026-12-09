@@ -1,10 +1,10 @@
-// The Studio: Andar narrates the build, READY gets confetti, Pages opens As built, the sample pictures load.
+// The Studio: the robot narrates the build, READY gets confetti, Pages opens As built, the sample pictures load.
 import { expect, test } from "@playwright/test";
 import { installApi, READY } from "./mock-api.js";
 
 const previewCalls = (calls) => calls.filter((c) => c === `POST /api/projects/${READY.id}/preview`).length;
 
-test("Andar says what the finished build did", async ({ page }) => {
+test("the robot says what the finished build did", async ({ page }) => {
   await installApi(page);
   await page.goto(`/#/p/${READY.id}`);
   const andar = page.locator(".andar-studio");
@@ -20,13 +20,13 @@ test("a build turning READY while you watch gets confetti and a party", async ({
   await expect(page.locator(".andar-studio--party")).toBeVisible();
 });
 
-test("Hide Andar is remembered after a reload", async ({ page }) => {
+test("hiding the robot is remembered after a reload", async ({ page }) => {
   await installApi(page);
   await page.goto(`/#/p/${READY.id}`);
-  await page.getByRole("button", { name: "Hide Andar" }).click();
-  await expect(page.getByRole("button", { name: /Show Andar/ })).toBeVisible();
+  await page.getByRole("button", { name: /^Hide (Krish|Trish|Balitboy)$/ }).click();
+  await expect(page.getByRole("button", { name: /Show (Krish|Trish|Balitboy)/ })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("button", { name: /Show Andar/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Show (Krish|Trish|Balitboy)/ })).toBeVisible();
   await expect(page.locator(".andar-studio")).toHaveCount(0);
 });
 

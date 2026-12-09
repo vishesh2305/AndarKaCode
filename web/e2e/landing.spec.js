@@ -1,4 +1,4 @@
-// The landing page: the playful name, the powers cards' drawn icons, and Andar without a voice.
+// The landing page: the playful name, the powers cards' drawn icons, and the robot without a voice.
 import { expect, test } from "@playwright/test";
 import { installApi } from "./mock-api.js";
 
@@ -50,8 +50,29 @@ test("the powers cards have drawn icons, no emoji, and flip to explain", async (
   await expect(key).toContainText("stored encrypted");
 });
 
-test("Andar has no voice: no Voice button, nothing spoken", async ({ page }) => {
+test("The robot has no voice: no Voice button, nothing spoken", async ({ page }) => {
   await page.getByRole("button", { name: /Next stop/ }).first().click();
   await expect(page.getByRole("button", { name: /voice/i })).toHaveCount(0);
   expect(await page.evaluate(() => window.__spoken)).toBe(0);
+});
+
+test("the robot is Krish, Trish or Balitboy, and a click gives it a new name everywhere", async ({ page }) => {
+  const NAME = /Krish|Trish|Balitboy/;
+  const robot = page.getByRole("button", { name: /the robot: click me/ }).first();
+  const nameOf = async () => (await robot.getAttribute("aria-label")).match(NAME)?.[0];
+  const first = await nameOf();
+  expect(first).toMatch(NAME);
+  await expect(page.locator(".lp-hero .bot-sr")).toContainText(`Hi! I'm ${first}, the robot inside AndarKaCode`);
+  await expect(page.getByRole("heading", { name: `Ask ${first}` })).toBeAttached();
+
+  await robot.click();
+  await expect.poll(nameOf).not.toBe(first);
+  const second = await nameOf();
+  expect(second).toMatch(NAME);
+  await expect(page.getByRole("heading", { name: `Ask ${second}` })).toBeAttached();
+  expect(await page.locator("body").innerText()).not.toMatch(/\bAndar\b(?!KaCode)/);
+});
+
+test("the landing page has no Hindi name", async ({ page }) => {
+  expect(await page.locator("body").innerText()).not.toMatch(/[ऀ-ॿ]/);
 });
