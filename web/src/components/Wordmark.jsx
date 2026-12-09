@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import "../wordmark.css";
 
 const LETTERS = [..."AndarKaCode"].map((ch, i) => ({ ch, i, part: i < 5 ? "andar" : i < 7 ? "ka" : "code" }));
-const COLORS = ["var(--sky)", "var(--bubblegum)", "var(--sunny)", "var(--mint)", "var(--lilac)"];
 const SCENES = ["wave", "squeeze", "domino", "flip", "scatter", "peek"];
 const EVERY_MS = 6000;
 const calm = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -40,7 +39,7 @@ export function Wordmark({ className = "" }) {
           key={i}
           aria-hidden="true"
           className={`wm-l wm-${part}`}
-          style={{ "--i": i, "--c": COLORS[i % COLORS.length], "--dx": flung[i].dx, "--dy": flung[i].dy, "--r": flung[i].r }}
+          style={{ "--i": i, "--dx": flung[i].dx, "--dy": flung[i].dy, "--r": flung[i].r }}
           onMouseEnter={() => setPoke(i)}
         >
           <span className={`wm-g${reaction(i)}`}>{ch}</span>

@@ -1,5 +1,5 @@
 /* The playful name (Wordmark.jsx). Each letter: an outer span (.wm-l) acts out the scene, an inner one
-   (.wm-g) reacts to the cursor, so both can move at once. --i: the letter's place, --c: its colour. */
+   (.wm-g) reacts to the cursor, so both can move at once. --i: the letter's place. One colour, no shadow. */
 .wm {
   display: inline-flex;
   white-space: nowrap;
@@ -19,7 +19,6 @@
 .wm-g {
   display: inline-block;
   transform-origin: 50% 100%;
-  text-shadow: 2px 2px 0 var(--c);
 }
 
 /* On load: the letters fall into place, tumbling. */
@@ -83,14 +82,13 @@
   84% { transform: rotate(3deg); }
 }
 
-/* Flip: a 3D somersault down the line, each letter blushing its colour mid-air. */
+/* Flip: a 3D somersault down the line. */
 .wm--flip .wm-l {
   animation: wm-flip 0.8s ease-in-out both;
   animation-delay: calc(var(--i) * 60ms);
 }
 @keyframes wm-flip {
   from { transform: perspective(300px) rotateY(0); }
-  50% { color: var(--c); }
   to { transform: perspective(300px) rotateY(360deg); }
 }
 
