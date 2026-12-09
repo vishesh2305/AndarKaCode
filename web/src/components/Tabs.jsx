@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { fixWords, pageFixes, pickFrom } from "../fix.js";
 import { startView } from "../pipeline.js";
+import { CodeSandbox } from "./CodeSandbox.jsx";
 
 // Step 54a: draw a box around a part of the page, say what's wrong, and only that part is fixed.
 function FixPanel({ project, page, pick, onClear, onSent, fixes }) {
@@ -401,50 +402,7 @@ export function Pages({ project, pages, wired, onChange = () => {} }) {
 }
 
 export function Backend({ project, ready }) {
-  const [files, setFiles] = useState(null);
-  const [current, setCurrent] = useState("backend/server.js");
-  const [code, setCode] = useState("");
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    if (!ready) return;
-    api.files(project.id).then((r) => setFiles(r.files), (e) => setError(e.message));
-  }, [project.id, project.contract?.hash, ready]);
-
-  useEffect(() => {
-    if (!files) return;
-    api.fileContent(project.id, current).then(setCode, (e) => setCode(`// ${e.message}`));
-  }, [project.id, files, current]);
-
-  if (!ready) return <Empty text="The backend appears here once it has been generated." />;
-  if (error) return <Empty text={error} />;
-  if (!files) return <Empty text="Loading files…" />;
-  return (
-    <div className="code-view">
-      <ul className="file-list" aria-label="Generated files">
-        {files.map((f) => (
-          <li key={f.path}>
-            <button className={`file${f.path === current ? " file-on" : ""}`} onClick={() => setCurrent(f.path)}>
-              {f.path}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <pre className="code" aria-label={current}>
-        <code>
-          {code.split("\n").map((line, i) => (
-            <span key={i} className="code-line">
-              <span className="code-num" aria-hidden="true">
-                {i + 1}
-              </span>
-              {line || " "}
-              {"\n"}
-            </span>
-          ))}
-        </code>
-      </pre>
-    </div>
-  );
+  return <CodeSandbox project={project} ready={ready} />;
 }
 
 export function Empty({ text }) {

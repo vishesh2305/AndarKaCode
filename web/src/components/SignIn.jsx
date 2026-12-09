@@ -73,7 +73,7 @@ export function SignIn({ view, onBack }) {
         </div>
 
         <div className="sign-in-badge">
-          <span>अंदर का कोड</span>
+          <span>ANDAR KA CODE</span>
         </div>
 
         <h1 className="sign-in-title">Sign in to AndarKaCode</h1>
