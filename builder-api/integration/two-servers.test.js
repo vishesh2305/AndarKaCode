@@ -46,6 +46,7 @@ for (const [name, inventory] of Object.entries(SCREENS)) {
 const pages = { delay: 300, started: 0 };
 const fakeOllama = await new Promise((resolve) => {
   const server = createServer(async (req, res) => {
+    if (req.method === "GET") return res.end(JSON.stringify({ models: [] })); // /api/tags: the ui-worker's "Ollama up?" (Step C)
     let raw = "";
     for await (const chunk of req) raw += chunk;
     const body = JSON.parse(raw);

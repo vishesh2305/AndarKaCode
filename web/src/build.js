@@ -84,7 +84,7 @@ export function explainProblem(project, status) {
   if (/ECONNREFUSED|EHOSTUNREACH|ENOTFOUND|fetch failed|timed? ?out|not reachable|unreachable|did not answer/i.test(error))
     return {
       title: "We couldn't reach the AI computer",
-      tips: ["Check the Gateway is running on Laptop B, and that both laptops are on the same network.", "npm run demo:check (in builder-api) lists what is down.", retry],
+      tips: ["Point at the Windows GPU light at the top: it says which part is down.", "On the laptop: Docker Desktop and Ollama running, and scripts\\start-laptop-cloud.ps1 started (or, with two laptops, the Gateway on Laptop B).", retry],
     };
   if (/ollama/i.test(error)) return { title: "The local AI models didn't answer", tips: ["Check Ollama is running: ollama list shows the models.", retry] };
   if (/\b429\b|quota|rate.?limit|too many requests/i.test(error))

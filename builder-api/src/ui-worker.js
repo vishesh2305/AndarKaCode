@@ -15,6 +15,7 @@ import { readiness } from "./health.js";
 import { log } from "./log.js";
 import { claimPageJob, failPageJob, finishPageJob, renewPageJob } from "./page-queue.js";
 import { measureDelay, placementCheck } from "./placement.js";
+import { announce } from "./presence.js";
 
 const config = loadConfig(process.env);
 const WORKER = `${os.hostname()}:${process.pid}:${randomUUID().slice(0, 8)}`;
@@ -23,6 +24,8 @@ const PICKUP_MS = Number(process.env.PICKUP_MS ?? 1000);
 const LEASE_MS = Number(process.env.LEASE_MS ?? 60_000);
 const HAS_CLOUD = Boolean(process.env.GEMINI_API_KEY);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const OLLAMA_URL = process.env.OLLAMA_URL ?? "http://localhost:11434"; // as shared/page.mjs
+const ollamaUp = () => fetch(`${OLLAMA_URL}/api/tags`, { signal: AbortSignal.timeout(3000) }).then((res) => res.ok, () => false);
 
 async function draw(job) {
   const usage = [];
@@ -85,6 +88,7 @@ try {
 const placement = placementCheck({ ms: await measureDelay(pingDb), limit: config.placementMs });
 (placement.ok ? log.info : log.error)(placement.message);
 for (let i = 0; i < PARALLEL; i++) lane();
+announce({ role: "ui-worker", worker: WORKER, extra: async () => ({ ollamaUp: await ollamaUp() }) }); // Step C: the Windows GPU light
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => {

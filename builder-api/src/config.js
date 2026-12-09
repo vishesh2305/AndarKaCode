@@ -35,6 +35,11 @@ export function checkConfig(env) {
   const defaultMode = has("DEFAULT_MODE") ? env.DEFAULT_MODE : "local";
   if (!MODES.includes(defaultMode)) problems.push(`DEFAULT_MODE in ${FILE} must be one of ${MODES.join(", ")} (it is "${defaultMode}")`);
   else if (defaultMode === "cloud" && !has("GEMINI_API_KEY")) problems.push(`DEFAULT_MODE=cloud needs GEMINI_API_KEY in ${FILE}`);
+  // Step C: the modes this server offers. MODES=auto,cloud where no local models answer it (Render): there
+  // "local" would fail at the first step, so the UI doesn't offer it.
+  const modes = has("MODES") ? env.MODES.split(",").map((m) => m.trim()).filter(Boolean) : MODES;
+  if (!modes.length || modes.some((m) => !MODES.includes(m))) problems.push(`MODES in ${FILE} must list some of ${MODES.join(", ")}, with commas (it is "${env.MODES}")`);
+  else if (MODES.includes(defaultMode) && !modes.includes(defaultMode)) problems.push(`DEFAULT_MODE in ${FILE} must be one of MODES (${modes.join(", ")}); it is "${defaultMode}"`);
 
   let gateway = null;
   if (has("GATEWAY_URL") !== has("GATEWAY_API_KEY")) {
@@ -145,7 +150,7 @@ export function checkConfig(env) {
   if (sandbox.runtime && sandbox.mode !== "docker") problems.push(`SANDBOX_RUNTIME in ${FILE} needs SANDBOX=docker (it picks the sandbox's container runtime)`);
   else if (sandbox.runtime && !/^[a-z][a-z0-9_.-]*$/i.test(sandbox.runtime)) problems.push(`SANDBOX_RUNTIME in ${FILE} must be the name of a Docker runtime, for example runsc (it is "${sandbox.runtime}")`);
 
-  const config = { port, host: has("HOST") ? env.HOST : "127.0.0.1", previewPort, mongodbUri, defaultMode, gateway, storage, role, previewOrigin, pageLane, placementMs, auth, keyVaultSecret, quotas, buildParallel, sandbox, verifyLane, preview, trustProxy, modes: MODES };
+  const config = { port, host: has("HOST") ? env.HOST : "127.0.0.1", previewPort, mongodbUri, defaultMode, gateway, storage, role, previewOrigin, pageLane, placementMs, auth, keyVaultSecret, quotas, buildParallel, sandbox, verifyLane, preview, trustProxy, modes };
   return { config, problems };
 }
 

@@ -1,5 +1,5 @@
 import React from "react";
-import { gatewayLight } from "../gateway-light.js";
+import { gpuLight } from "../gateway-light.js";
 
 // Custom vector SVGs (clean, no emojis, matching design-taste-frontend)
 const MacServerIcon = () => (
@@ -59,7 +59,7 @@ const ZoomIcon = () => (
 );
 
 export function Header({ health, user, onSignOut, onKeys, onReport, onToggleLanding, zoom, onToggleZoom }) {
-  const { ok: gpuReady, detail: gpuDetail } = gatewayLight(health?.gateway);
+  const { ok: gpuReady, detail: gpuDetail } = gpuLight(health);
 
   return (
     <header className="topbar">

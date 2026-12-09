@@ -10,15 +10,18 @@ const MODES = [
 ];
 const ACCEPT = ["image/png", "image/jpeg", "image/webp"];
 
-export function NewProject({ onCreated }) {
+export function NewProject({ onCreated, modes, defaultMode }) {
   const [files, setFiles] = useState([]); // [{ file, url }] in page order
   const [name, setName] = useState("");
   const [brief, setBrief] = useState(""); // Step 53a: what the screenshots can't show
-  const [mode, setMode] = useState("local");
+  const [mode, setMode] = useState(null); // null: the server's DEFAULT_MODE (GET /api/health), once known
   const [fresh, setFresh] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  // Step C: only the modes this server offers (on Render: no Local, which would fail at the first step).
+  const offered = MODES.filter((m) => !modes || modes.includes(m.id));
+  const chosenMode = mode ?? (offered.some((m) => m.id === defaultMode) ? defaultMode : modes ? offered[0].id : null); // null: not known yet
   const input = useRef(null);
   const latest = useRef(files);
   latest.current = files;
@@ -75,7 +78,7 @@ export function NewProject({ onCreated }) {
     setBusy(true);
     setError(null);
     try {
-      const project = await api.create(files.map((f) => f.file), { name: name.trim(), mode, fresh, brief });
+      const project = await api.create(files.map((f) => f.file), { name: name.trim(), mode: chosenMode, fresh, brief });
       onCreated(project.id);
     } catch (err) {
       setError(err.message);
@@ -171,9 +174,9 @@ export function NewProject({ onCreated }) {
         </label>
         <fieldset className="modes">
           <legend>Where the AI runs</legend>
-          {MODES.map((m) => (
-            <label key={m.id} className={`mode${mode === m.id ? " mode-on" : ""}`}>
-              <input type="radio" name="mode" value={m.id} checked={mode === m.id} onChange={() => setMode(m.id)} />
+          {offered.map((m) => (
+            <label key={m.id} className={`mode${chosenMode === m.id ? " mode-on" : ""}`}>
+              <input type="radio" name="mode" value={m.id} checked={chosenMode === m.id} onChange={() => setMode(m.id)} />
               <strong>{m.label}</strong>
               <small>{m.hint}</small>
             </label>

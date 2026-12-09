@@ -39,7 +39,7 @@ export const api = {
     for (const file of files) form.append("image", file, file.name);
     if (name) form.append("name", name);
     if (brief.trim()) form.append("brief", brief.trim()); // Step 53a: what the screenshots can't show
-    form.append("mode", mode);
+    if (mode) form.append("mode", mode); // none: the server's DEFAULT_MODE
     if (fresh) form.append("fresh", "true"); // "Start fresh": don't reuse earlier work from memory
     return fetch("/api/projects", { method: "POST", body: form }).then(json);
   },
