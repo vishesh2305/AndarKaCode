@@ -1093,8 +1093,10 @@ a {
 /* ---------- new project ---------- */
 
 .new-project {
-  max-width: 820px;
+  max-width: 880px;
+  margin-inline: auto; /* centred in the space beside the sidebar, not stuck to its left */
 }
+.main:has(> .new-project) { max-width: none; } /* on wide screens, centred in all of that space */
 
 .lead {
   font-size: 1.1rem;
