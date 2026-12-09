@@ -1,0 +1,165 @@
+/* Step D3: the demo checklist (#/demo), in the Studio's neobrutalism style. */
+.demo {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 28px 20px 60px;
+  display: grid;
+  gap: 22px;
+}
+.demo h1,
+.demo h2 {
+  font-family: var(--display);
+  margin: 0;
+}
+.demo h1 {
+  font-size: 2.4rem;
+  line-height: 1;
+}
+.demo h2 {
+  font-size: 1.5rem;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.demo-head {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 18px 22px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 6px 6px 0 var(--ink);
+  background: var(--white);
+}
+.demo-head--proud {
+  background: #dcfaec;
+}
+.demo-head--worried {
+  background: #ffe1ea;
+}
+.demo-head--happy {
+  background: #fff4d6;
+}
+.demo-head__text {
+  flex: 1;
+  min-width: 240px;
+}
+.demo-verdict {
+  font-family: var(--display);
+  font-size: 1.35rem;
+  margin: 6px 0 2px;
+}
+.demo-head small {
+  color: var(--ink-soft);
+}
+.demo-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.demo-actions a.btn {
+  text-decoration: none;
+  color: inherit;
+}
+
+.demo-card {
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 6px 6px 0 var(--ink);
+  background: var(--white);
+  padding: 18px 22px 22px;
+}
+.demo-count {
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  border: var(--line);
+  border-radius: 999px;
+  padding: 2px 10px;
+  background: var(--sunny);
+}
+.demo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.demo-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 12px 14px;
+  border: var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.demo-item strong {
+  display: block;
+  font-size: 1.05rem;
+}
+.demo-item small {
+  display: block;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+.demo-item small a {
+  color: var(--ink);
+  font-weight: 700;
+}
+.demo-mark {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: var(--line);
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 1.1rem;
+  box-shadow: var(--pop-small);
+}
+.demo-item--ok {
+  background: #e9fbf2;
+}
+.demo-item--ok .demo-mark {
+  background: var(--mint);
+}
+.demo-item--warn {
+  background: #fff8e6;
+}
+.demo-item--warn .demo-mark {
+  background: var(--sunny);
+}
+.demo-item--bad {
+  background: #ffeef3;
+}
+.demo-item--bad .demo-mark {
+  background: var(--bubblegum);
+  color: var(--white);
+}
+.demo-fix {
+  color: var(--ink) !important;
+  font-weight: 700;
+}
+
+.demo-tick {
+  cursor: pointer;
+  align-items: center;
+  font-size: 1.05rem;
+}
+.demo-tick input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--mint);
+  margin: 0;
+}
+.demo-item--ok.demo-tick span {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.demo-clear {
+  margin-top: 14px;
+}

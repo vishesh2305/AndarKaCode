@@ -18,6 +18,7 @@ import { BuildBar, ProjectTitle } from "./components/BuildBar.jsx";
 import { finishedNow, pageTitle } from "./build.js";
 import { justReady } from "./studio-andar.js";
 import { Confetti, StudioAndar } from "./components/StudioAndar.jsx";
+import { DemoCheck } from "./components/DemoCheck.jsx";
 import { pipelineStatus } from "./pipeline.js";
 import { signInView } from "./sign-in.js";
 
@@ -53,7 +54,7 @@ const TAB_ICONS = {
   ),
 };
 
-// Links to a view: #/landing, #/studio, #/signin, #/new, #/keys, #/p/<projectId>, #/p/<projectId>/<tab>
+// Links to a view: #/landing, #/studio, #/signin, #/new, #/keys, #/demo, #/p/<projectId>, #/p/<projectId>/<tab>
 function readHash() {
   const hash = window.location.hash;
   const [, kind, id, tab] = hash.split("/");
@@ -65,14 +66,16 @@ function readHash() {
   const signin = kind === "signin" || hash === "#signin" || hash === "#/signin";
   const creating = kind === "new";
   const keys = kind === "keys";
+  const demo = kind === "demo"; // Step D3: the demo checklist
   const selectedId = kind === "p" ? id ?? null : null;
-  const studio = kind === "studio" || creating || keys || Boolean(selectedId);
+  const studio = kind === "studio" || creating || keys || demo || Boolean(selectedId);
   return {
     signin,
     landing: kind === "landing" || hash === "#landing" || hash === "#/landing" || (!studio && !signin),
     studio,
     creating,
     keys,
+    demo,
     selectedId,
     tab: named ?? "Screenshots"
   };
@@ -103,6 +106,7 @@ export function App() {
   const [showLanding, setShowLanding] = useState(initial.landing && !hasAuthParam);
   const [previewSignIn, setPreviewSignIn] = useState(initial.signin);
   const [intentNew, setIntentNew] = useState(initial.creating);
+  const [demo, setDemo] = useState(initial.demo);
   const loadMe = useCallback(() => api.me().then(setMe, () => setMe({ auth: false, user: null })), []);
 
   useEffect(() => {
@@ -111,10 +115,11 @@ export function App() {
       if (h.signin !== previewSignIn) setPreviewSignIn(h.signin);
       if (h.landing !== showLanding) setShowLanding(h.landing);
       if (h.creating) setIntentNew(true);
+      if (h.demo !== demo) setDemo(h.demo);
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
-  }, [previewSignIn, showLanding]);
+  }, [previewSignIn, showLanding, demo]);
 
   useEffect(() => {
     loadMe();
@@ -150,6 +155,7 @@ export function App() {
   if (previewSignIn || view.show === "sign-in") {
     return <SignIn view={view} onBack={goLanding} />;
   }
+  if (demo) return <DemoCheck />;
   const signOut = () => api.signOut().finally(() => (window.history.replaceState(null, "", "/#/landing"), goLanding(), loadMe()));
   return <Builder user={view.user} onSignOut={signOut} onGoLanding={goLanding} initialCreating={intentNew} />;
 }
