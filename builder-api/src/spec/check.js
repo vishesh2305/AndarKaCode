@@ -15,7 +15,8 @@ export function checkSpec(spec) {
   const entities = spec.entities ?? [];
   const byName = new Map();
 
-  if (!entities.length && !spec.auth) problems.push("Nothing to build: no table, form or login form was found");
+  // No table, form or login (a landing page, a profile): the pages are still built, with a backend that only answers /health.
+  if (!(spec.pages ?? []).length) problems.push("Nothing to build: no pages");
 
   for (const e of entities) {
     if (!CAMEL.test(e.name ?? "")) problems.push(`entity "${e.name}" is not camelCase`);
