@@ -20,8 +20,14 @@ if (-not (Select-String -Path $envFile -Pattern '^MONGODB_URI=mongodb' -Quiet)) 
   exit 1
 }
 
+# With ErrorActionPreference Stop, PowerShell 5 turns docker's error text into a red error before the
+# message below: ask with Continue, then go back.
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Write-Host "Docker is not installed: install Docker Desktop, start it, then run this again." -ForegroundColor Red; exit 1 }
+$ErrorActionPreference = "Continue"
 docker info *> $null
-if ($LASTEXITCODE -ne 0) { Write-Host "Start Docker Desktop first, then run this again." -ForegroundColor Red; exit 1 }
+$dockerUp = $LASTEXITCODE -eq 0
+$ErrorActionPreference = "Stop"
+if (-not $dockerUp) { Write-Host "Start Docker Desktop first (wait for 'Engine running'), then run this again." -ForegroundColor Red; exit 1 }
 
 try { Invoke-RestMethod http://127.0.0.1:11434/api/tags -TimeoutSec 3 | Out-Null; Write-Host "  Ollama is up" -ForegroundColor Green }
 catch { Write-Host "  Ollama is not answering: pages will be drawn by Gemini only" -ForegroundColor Yellow }
