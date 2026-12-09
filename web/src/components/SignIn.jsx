@@ -1,6 +1,7 @@
 // Step 29: the sign-in page. Andar greets you above the card and reacts to the button you point at.
 import { useEffect, useState } from "react";
 import { Bubble, Robot } from "./Robot.jsx";
+import { named, useBotName } from "../bot-name.js";
 
 const GitHubIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -52,8 +53,10 @@ export function SignIn({ view, onBack }) {
   const [pointing, setPointing] = useState(null);
   const [leaving, setLeaving] = useState(false);
   const [talking, setTalking] = useState(true);
+  const [name, rename] = useBotName();
   const said = andarSays({ message: view?.message, pointing, leaving });
-  useEffect(() => setTalking(true), [said.text]);
+  const shown = named(said.text, name);
+  useEffect(() => setTalking(true), [shown]);
   const names = buttons.map(providerName).join(" or ");
 
   return (
@@ -66,8 +69,8 @@ export function SignIn({ view, onBack }) {
       )}
 
       <div className="sign-in-hello">
-        <Robot mood={talking ? "talk" : said.mood} talking={talking} wave={said.mood === "happy"} size={104} />
-        <Bubble key={said.text} text={said.text} onDone={() => setTalking(false)} />
+        <Robot mood={talking ? "talk" : said.mood} talking={talking} wave={said.mood === "happy"} size={104} onClick={rename} label={`${name} the robot`} />
+        <Bubble key={shown} text={shown} onDone={() => setTalking(false)} />
       </div>
 
       <section className="sign-in-card-neo" aria-labelledby="sign-in-title">

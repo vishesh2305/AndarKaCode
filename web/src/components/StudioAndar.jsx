@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { andarLine } from "../studio-andar.js";
 import { Bubble, Robot } from "./Robot.jsx";
+import { named, useBotName } from "../bot-name.js";
 
 const remembered = (name, fallback) => {
   try {
@@ -62,6 +63,8 @@ export function StudioAndar({ project, status, celebrate }) {
   const said = andarLine(project, status);
   const [hidden, setHidden] = useState(() => remembered("andar-hidden", "no") === "yes");
   const [talking, setTalking] = useState(true);
+  const [name, rename] = useBotName();
+  const [met, setMet] = useState(false); // the robot was clicked: it says its new name first
   const key = said?.key;
   const text = said?.text;
 
@@ -69,10 +72,17 @@ export function StudioAndar({ project, status, celebrate }) {
   useEffect(() => {
     if (!text) return;
     setTalking(true);
+    setMet(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
   if (!said) return null;
+  const meet = () => {
+    rename();
+    setMet(true);
+    setTalking(true);
+  };
+  const shown = named(met ? `Call me Andar now! ${said.text}` : said.text, name);
   const toggleHidden = () => {
     remember("andar-hidden", hidden ? "no" : "yes");
     setHidden(!hidden);
@@ -82,19 +92,19 @@ export function StudioAndar({ project, status, celebrate }) {
     return (
       <button type="button" className="andar-peek" onClick={toggleHidden}>
         <Robot mood="happy" size={40} />
-        <span>Show Andar</span>
+        <span>Show {name}</span>
       </button>
     );
 
   const celebrating = Boolean(celebrate) && project.state === "READY";
   return (
-    <section className={`andar-studio${celebrating ? " andar-studio--party" : ""}`} aria-label="Andar explains the build">
-      <Robot mood={talking ? "talk" : said.mood} talking={talking} wave={celebrating} size={92} />
+    <section className={`andar-studio${celebrating ? " andar-studio--party" : ""}`} aria-label={`${name} explains the build`}>
+      <Robot mood={talking ? "talk" : said.mood} talking={talking} wave={celebrating} size={92} onClick={meet} label={`${name} the robot`} />
       <div className="andar-studio__talk">
-        <Bubble key={key} text={said.text} onDone={() => setTalking(false)} />
+        <Bubble key={`${key}:${name}`} text={shown} onDone={() => setTalking(false)} />
         <div className="bot-controls">
           <button type="button" className="andar-btn" onClick={toggleHidden}>
-            Hide Andar
+            Hide {name}
           </button>
         </div>
       </div>

@@ -8,6 +8,7 @@ import { CHECKS, FILES, FOUND, HELLO, PLAN_LINES, POKES, POWERS, QUESTIONS, RUN,
 import { Bubble, Robot } from "./Robot.jsx";
 import { PowerIcon } from "./PowerIcon.jsx";
 import { Wordmark } from "./Wordmark.jsx";
+import { named, useBotName } from "../bot-name.js";
 
 // Timeouts that all stop when the component goes away or a demo starts again.
 function useTimers() {
@@ -125,7 +126,7 @@ function Screenshot({ scanning, found }) {
 }
 
 // Hero demo: feed Andar the screenshot; it reads, builds both lanes at once, checks, and hands back the app.
-function FeedDemo({ say, busy }) {
+function FeedDemo({ say, busy, name }) {
   const { later, clear } = useTimers();
   const [phase, setPhase] = useState("idle");
   const [found, setFound] = useState(0);
@@ -193,7 +194,7 @@ function FeedDemo({ say, busy }) {
         {phase === "done" && <MiniApp />}
       </div>
       <button type="button" className="lp-btn lp-btn--sunny lp-machine__go" onClick={start} disabled={running}>
-        {running ? "Andar is working…" : phase === "done" ? "↺ Feed it again" : "▶ Feed it to Andar"}
+        {named(running ? "Andar is working…" : phase === "done" ? "↺ Feed it again" : "▶ Feed it to Andar", name)}
       </button>
     </div>
   );
@@ -573,7 +574,7 @@ function Powers({ say }) {
   );
 }
 
-function Ask({ say }) {
+function Ask({ say, onAsk }) {
   const [asked, setAsked] = useState(null);
   return (
     <div className="lp-ask">
@@ -584,6 +585,7 @@ function Ask({ say }) {
             type="button"
             className={`lp-q${asked === x ? " lp-q--on" : ""}`}
             onClick={() => {
+              onAsk();
               setAsked(x);
               say(x.a, "happy");
             }}
@@ -635,6 +637,7 @@ const NAV = [
 
 export function LandingPage({ onOpenStudio, onNewProject }) {
   const [speech, setSpeech] = useState({ text: HELLO, mood: "happy", id: 0 });
+  const [name, rename] = useBotName(); // a new name each time someone plays with the robot
   const [talking, setTalking] = useState(true);
   const [heroSeen, setHeroSeen] = useState(true);
   const [docked, setDocked] = useState(true);
@@ -651,6 +654,7 @@ export function LandingPage({ onOpenStudio, onNewProject }) {
 
 
   const poke = () => {
+    rename();
     const n = pokes.current++ % POKES.length;
     say(POKES[n], n === POKES.length - 1 ? "wow" : "happy");
   };
@@ -681,6 +685,7 @@ export function LandingPage({ onOpenStudio, onNewProject }) {
 
   const goTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const nextStop = () => {
+    rename();
     const i = SECTIONS.findIndex((s) => s.id === lastSection.current);
     goTo(i === SECTIONS.length - 1 ? "start" : SECTIONS[i + 1].id);
   };
@@ -699,7 +704,6 @@ export function LandingPage({ onOpenStudio, onNewProject }) {
         <button type="button" className="lp-brand" onClick={() => goTo("top")}>
           <Mascot />
           <Wordmark />
-          <small lang="hi">अंदर का कोड</small>
         </button>
         <nav className="lp-nav" aria-label="Sections">
           {NAV.map(([id, name]) => (
@@ -734,18 +738,18 @@ export function LandingPage({ onOpenStudio, onNewProject }) {
               + Start building
             </button>
             <button type="button" className="lp-btn lp-btn--big" onClick={() => goTo("xray")}>
-              Take Andar's tour ↓
+              Take {name}'s tour ↓
             </button>
           </div>
           <div className="lp-guide">
-            <Robot mood={talking ? "talk" : speech.mood} talking={talking} wave={speech.id === 0} size={150} onClick={poke} />
+            <Robot mood={talking ? "talk" : speech.mood} talking={talking} wave={speech.id === 0} size={150} onClick={poke} label={`${name} the robot`} />
             <div className="lp-guide__talk">
-              {heroSeen && <Bubble key={speech.id} text={speech.text} onDone={stopTalking} />}
+              {heroSeen && <Bubble key={speech.id} text={named(speech.text, name)} onDone={stopTalking} />}
               {controls}
             </div>
           </div>
         </div>
-        <FeedDemo say={say} busy={busy} />
+        <FeedDemo say={say} busy={busy} name={name} />
       </section>
 
       <Section id="xray" kicker="Station 2 · Read" color="sky" title="X-ray vision" sub="A vision AI reads your screenshot. Then plain rules turn it into a plan, and every line of the plan points at evidence in the picture.">
@@ -756,7 +760,7 @@ export function LandingPage({ onOpenStudio, onNewProject }) {
         <Metro say={say} busy={busy} />
       </Section>
 
-      <Section id="map" kicker="Where Andar lives" color="mint" title="Free cloud + one GPU laptop" sub="The website, the brain and the database run on free plans. A Windows laptop's GPU draws the pages and Docker tests the apps.">
+      <Section id="map" kicker={`Where ${name} lives`} color="mint" title="Free cloud + one GPU laptop" sub="The website, the brain and the database run on free plans. A Windows laptop's GPU draws the pages and Docker tests the apps.">
         <CloudMap say={say} />
       </Section>
 
@@ -764,20 +768,20 @@ export function LandingPage({ onOpenStudio, onNewProject }) {
         <Checks say={say} busy={busy} />
       </Section>
 
-      <Section id="download" kicker="Station 9 · Ready" color="lilac" title="A real project you own" sub="Download a zip: your pages, an Express + MongoDB backend, its tests, a README with the evidence, and Andar's report.">
+      <Section id="download" kicker="Station 9 · Ready" color="lilac" title="A real project you own" sub={`Download a zip: your pages, an Express + MongoDB backend, its tests, a README with the evidence, and ${name}'s report.`}>
         <Download say={say} />
       </Section>
 
-      <Section id="powers" kicker="And more" color="sky" title="Andar's other powers">
+      <Section id="powers" kicker="And more" color="sky" title={`${name}'s other powers`}>
         <Powers say={say} />
       </Section>
 
-      <Section id="ask" kicker="Questions" color="sunny" title="Ask Andar">
-        <Ask say={say} />
+      <Section id="ask" kicker="Questions" color="sunny" title={`Ask ${name}`}>
+        <Ask say={say} onAsk={rename} />
       </Section>
 
       <section className="lp-final" id="start">
-        <Robot mood="proud" wave size={170} onClick={poke} />
+        <Robot mood="proud" wave size={170} onClick={poke} label={`${name} the robot`} />
         <div>
           <h2>Your screenshot is waiting.</h2>
           <p>Drop it in, watch the metro line, and download an app that has already passed its tests.</p>
@@ -794,20 +798,20 @@ export function LandingPage({ onOpenStudio, onNewProject }) {
 
       <footer className="lp-foot">
         <Mascot />
-        <span>AndarKaCode · अंदर का कोड · the code inside your screenshot</span>
+        <span>AndarKaCode · the code inside your screenshot</span>
       </footer>
 
       {!heroSeen && (
-        <aside className={`lp-dock${docked ? "" : " lp-dock--small"}`} aria-label="Andar, your guide">
+        <aside className={`lp-dock${docked ? "" : " lp-dock--small"}`} aria-label={`${name}, your guide`}>
           {docked && (
             <div className="lp-dock__talk">
-              <Bubble key={speech.id} text={speech.text} onDone={stopTalking} side="right" />
+              <Bubble key={speech.id} text={named(speech.text, name)} onDone={stopTalking} side="right" />
               {controls}
             </div>
           )}
-          <Robot mood={docked && talking ? "talk" : speech.mood} talking={docked && talking} size={docked ? 104 : 64} onClick={docked ? poke : () => setDocked(true)} />
+          <Robot mood={docked && talking ? "talk" : speech.mood} talking={docked && talking} size={docked ? 104 : 64} onClick={docked ? poke : () => setDocked(true)} label={`${name} the robot`} />
           {docked && (
-            <button type="button" className="lp-dock__hide" onClick={() => setDocked(false)} aria-label="Make Andar small">
+            <button type="button" className="lp-dock__hide" onClick={() => setDocked(false)} aria-label={`Make ${name} small`}>
               –
             </button>
           )}

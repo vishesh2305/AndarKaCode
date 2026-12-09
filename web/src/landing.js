@@ -7,7 +7,7 @@ export const POKES = [
   "Beep boop! I read pixels for breakfast.",
   "Fun fact: my pages and my backend are built at the same time, on two different computers.",
   "I press every button of your app before you get it. Every single one.",
-  "My name means 'the code inside'. Andar ka code!",
+  "New poke, new name! Call me Andar now.",
   "Okay okay, I'm ticklish! Scroll down, I'll show you how I work.",
 ];
 
