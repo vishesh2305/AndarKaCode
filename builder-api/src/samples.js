@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 const MOCKS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "samples", "mocks");
 
 export const SAMPLES = [
+  { id: "repos", name: "Code Repositories (GitHub-style)", about: "Your repositories: search, Type and Language filters, a New button and ★ Star on each row", files: ["m10-repositories.png"] },
+  { id: "videos", name: "Channel Videos (YouTube Studio-style)", about: "Your videos: number cards, a Visibility filter, Upload and a Publish button", files: ["m11-channel-content.png"] },
   { id: "techfest", name: "TechFest Registrations", about: "Student registrations: search, an event filter, number cards and a Check In button", files: ["m9-event-registrations.png"] },
   { id: "employees", name: "Employees", about: "A “Give 10% Raise” button whose code the coding AI writes and tests", files: ["m7-custom-buttons.png"] },
   { id: "orders", name: "Orders Dashboard", about: "Number cards worked out from the orders table", files: ["m3-dashboard.png"] },
