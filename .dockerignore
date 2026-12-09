@@ -3,6 +3,7 @@
 runs
 .git
 samples
+!samples/mocks/*.png
 spikes
 docs
 web/dist

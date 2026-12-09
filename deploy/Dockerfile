@@ -19,6 +19,8 @@ RUN npm ci --omit=dev --no-audit --no-fund
 COPY builder-api/src ./src
 COPY shared /app/shared
 COPY templates /app/templates
+# "Try a sample" on the upload screen: its screenshots (src/samples.js reads /app/samples/mocks)
+COPY samples/mocks/*.png /app/samples/mocks/
 COPY --from=web /app/web/dist /app/web/dist
 # Step 33c: the verifier service starts sandboxes through the Docker socket it is given (only it gets one):
 # the Docker CLI (static), and the few files the sandbox image is built from (SANDBOX_CONTEXT).
