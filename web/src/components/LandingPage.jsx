@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import "../landing.css";
 import { CHECKS, FILES, FOUND, HELLO, PLAN_LINES, POKES, POWERS, QUESTIONS, RUN, SECTIONS, STATIONS, XRAY } from "../landing.js";
-import { Robot, useTyped } from "./Robot.jsx";
+import { Bubble, Robot, speak } from "./Robot.jsx";
 
 // Timeouts that all stop when the component goes away or a demo starts again.
 function useTimers() {
@@ -17,34 +17,6 @@ function useTimers() {
   const later = useCallback((ms, fn) => void timers.current.push(setTimeout(fn, ms)), []);
   useEffect(() => clear, [clear]);
   return { later, clear };
-}
-
-// Out loud, with the browser's own voice (Voice on): a little higher, like a small robot.
-function speak(text) {
-  const synth = window.speechSynthesis;
-  if (!synth) return;
-  synth.cancel();
-  const words = new SpeechSynthesisUtterance(text.replace(/[^\p{L}\p{N}\s.,!?'%:/-]/gu, ""));
-  const voices = synth.getVoices();
-  words.voice = voices.find((v) => /en-IN/i.test(v.lang)) ?? voices.find((v) => /^en/i.test(v.lang)) ?? null;
-  words.pitch = 1.5;
-  words.rate = 1.05;
-  synth.speak(words);
-}
-
-function Bubble({ text, onDone, side = "left" }) {
-  const shown = useTyped(text, onDone);
-  return (
-    <div className={`bot-bubble bot-bubble--${side}`}>
-      <p className="lp-sr" aria-live="polite">
-        {text}
-      </p>
-      <p aria-hidden="true">
-        {shown}
-        <span className="bot-caret" />
-      </p>
-    </div>
-  );
 }
 
 const START_ROWS = [

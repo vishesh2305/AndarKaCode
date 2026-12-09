@@ -16,6 +16,8 @@ import { MemoryWidget } from "./components/MemoryWidget.jsx";
 import { ReadyCard } from "./components/ReadyCard.jsx";
 import { BuildBar, ProjectTitle } from "./components/BuildBar.jsx";
 import { finishedNow, pageTitle } from "./build.js";
+import { justReady } from "./studio-andar.js";
+import { Confetti, StudioAndar } from "./components/StudioAndar.jsx";
 import { pipelineStatus } from "./pipeline.js";
 import { signInView } from "./sign-in.js";
 
@@ -234,6 +236,15 @@ function Builder({ user, onSignOut, onGoLanding, initialCreating }) {
   }, [showKeys, creating, selectedId, tab]);
 
   const status = project ? pipelineStatus(project) : null;
+
+  // Step D2: the build on screen has just become READY: confetti, and Andar celebrates.
+  const [celebrate, setCelebrate] = useState(null);
+  const seen = useRef(null);
+  useEffect(() => {
+    if (justReady(seen.current, project)) setCelebrate(Date.now());
+    else if (seen.current?.id !== project?.id) setCelebrate(null);
+    seen.current = project && { id: project.id, state: project.state };
+  }, [project?.id, project?.state]);
   const shown = station ?? status?.current;
   const showForm = creating || (!selectedId && projects.length === 0);
 
@@ -302,6 +313,8 @@ function Builder({ user, onSignOut, onGoLanding, initialCreating }) {
                 <BuildBar project={project} projects={projects} status={status} onChange={reload} />
                 <ReadyCard project={project} status={status} onOpenLive={() => setTab("Pages")} />
 
+                <StudioAndar project={project} status={status} celebrate={celebrate} />
+                <Confetti burst={celebrate} />
                 <div className="metro-wrap">
                   <MetroLine status={status} selected={shown} onSelect={setStation} />
                 </div>
