@@ -54,10 +54,10 @@ const SignOutIcon = () => (
   </svg>
 );
 
-function HardwareLight({ icon, label, ok, detail }) {
+function HardwareLight({ icon, label, ok, detail, what }) {
   const statusClass = ok === null ? "light-unknown" : ok ? "light-ok" : "light-off";
   return (
-    <div className={`laptop-light ${statusClass}`} title={`${label}: ${detail}`}>
+    <div className={`laptop-light ${statusClass}`} data-tip={`${what}\nNow: ${detail}`} tabIndex={0}>
       <span className="light-icon" aria-hidden="true">{icon}</span>
       <span className="light-dot" aria-hidden="true" />
       <span className="light-title">{label}</span>
@@ -77,7 +77,7 @@ export function Header({ health, user, onSignOut, onKeys, onReport, onToggleLand
         type="button"
         className="brand brand-btn"
         onClick={onToggleLanding}
-        title="AndarKaCode • Go to Landing Page"
+        data-tip="Open the landing page: how AndarKaCode works"
         aria-label="AndarKaCode - Go to Landing Page"
       >
         <svg className="brand-mascot" viewBox="-20 -18 40 36" aria-hidden="true">
@@ -93,6 +93,7 @@ export function Header({ health, user, onSignOut, onKeys, onReport, onToggleLand
         <HardwareLight
           icon={<MacServerIcon />}
           label="API"
+          what="The server that builds your apps, and its database. Green: ready."
           ok={health ? health.db : null}
           detail={health ? (health.db ? "Builder API and database ready" : "Database not connected") : "checking…"}
         />
@@ -100,6 +101,7 @@ export function Header({ health, user, onSignOut, onKeys, onReport, onToggleLand
         <HardwareLight
           icon={<GpuChipIcon />}
           label="GPU"
+          what="The laptop that draws your pages and checks your apps. Green: ready."
           ok={gpuReady}
           detail={gpuDetail}
         />
@@ -108,22 +110,22 @@ export function Header({ health, user, onSignOut, onKeys, onReport, onToggleLand
           type="button"
           className="header-icon-btn header-icon-btn--report"
           onClick={onReport}
-          title="Report a problem"
+          data-tip="Report a problem: tell the team what went wrong"
           aria-label="Report a problem"
         >
           <LifeBuoyIcon />
         </button>
 
         {user && (
-          <div className="account-cluster" title={user.email ?? displayName}>
-            <span className="account-avatar" aria-label={`Signed in as ${displayName}`} title={`Signed in as ${displayName}`}>
+          <div className="account-cluster">
+            <span className="account-avatar" aria-label={`Signed in as ${displayName}`} data-tip={`Signed in as ${displayName}${user.email && user.email !== displayName ? `\n${user.email}` : ""}`} tabIndex={0}>
               {initial}
             </span>
             <button
               type="button"
               className="header-icon-btn"
               onClick={onKeys}
-              title="API Keys"
+              data-tip="Your AI keys: add your own Gemini, OpenAI or other key"
               aria-label="Manage API Keys"
             >
               <KeyIcon />
@@ -132,7 +134,7 @@ export function Header({ health, user, onSignOut, onKeys, onReport, onToggleLand
               type="button"
               className="header-icon-btn header-icon-btn--danger"
               onClick={onSignOut}
-              title={`Sign out (${displayName})`}
+              data-tip={`Sign out (${displayName})`}
               aria-label="Sign out"
             >
               <SignOutIcon />
