@@ -18,6 +18,7 @@ export const SECTIONS = [
   { id: "map", mood: "proud", say: "Here's where I live: three free cloud services and one Windows laptop with a GPU. Try putting the laptop to sleep." },
   { id: "checks", mood: "talk", say: "I never hand you an app I haven't tested. Watch my finger press every button." },
   { id: "download", mood: "happy", say: "And this is what you download: a real project you own. Click the files to peek inside." },
+  { id: "memory", mood: "think", say: "I never do the same work twice. Pick what you build next, and see what I take from my memory." },
   { id: "powers", mood: "wow", say: "A few more of my powers. Flip the cards!" },
   { id: "ask", mood: "happy", say: "Still curious? Ask me anything from the list." },
 ];
@@ -93,6 +94,50 @@ export const FILES = [
   { path: "backend/tests", say: "The app's own tests, so you can check it again after you change it.", peek: "✓ POST /api/staff saves a row\n✓ DELETE removes it" },
   { path: "verify-report.md", say: "My report: every check I ran, and if something failed, which part to blame.", peek: "Every check passed\n- Delete: removed, and gone after a reload" },
   { path: "app-spec.json", say: "The plan I built from. Same plan, same app.", peek: '{ "version": 1, "hash": "9f2c…", "spec": { … } }' },
+];
+
+/**
+ * Memory (builder-api/src/memory): the three kinds of AI work kept for reuse, and what each one's key is a
+ * hash of (memory/keys.js). Change anything in the key and the old work simply stops matching.
+ */
+export const MEMORY_PARTS = [
+  { id: "read", title: "Reading", what: "what the vision AI saw", key: "sha256(screenshot + reading prompt)" },
+  { id: "page", title: "Page", what: "the HTML the GPU drew", key: "sha256(screenshot + page instructions)" },
+  { id: "code", title: "Button code", what: "what the coding AI wrote", key: "sha256(button + table fields + runtime)" },
+];
+
+/** What a next build takes from memory (orchestrator.js). state: "hit" exact, "near" close match, "miss" the AI works. */
+export const MEMORY_CASES = [
+  {
+    id: "same",
+    label: "The same screenshot again",
+    say: "Same picture, same plan: everything comes from memory. The page is ready in 0 seconds instead of 84.",
+    parts: {
+      read: ["hit", "exact match: no vision AI call"],
+      page: ["hit", "exact match: no GPU call"],
+      code: ["hit", "exact match, then pressed again in the sandbox"],
+    },
+  },
+  {
+    id: "copy",
+    label: "A resized copy of it",
+    say: "The bytes changed, so I read it again. But my picture fingerprint (dHash) says it's the same page, so I reuse it.",
+    parts: {
+      read: ["miss", "the bytes changed: read again"],
+      page: ["near", "picture fingerprint at most 6 of 64 bits apart"],
+      code: ["hit", "same button, same fields: exact match"],
+    },
+  },
+  {
+    id: "other",
+    label: "A new app with the same button",
+    say: "A new screenshot is read and drawn fresh. Its button can borrow verified code, if every field the code uses fits the new table.",
+    parts: {
+      read: ["miss", "new screenshot: read fresh"],
+      page: ["miss", "new screenshot: drawn fresh"],
+      code: ["near", "from the library: the fields it uses fit, and it must pass the sandbox"],
+    },
+  },
 ];
 
 /** Flip cards: what else Andar can do. */
