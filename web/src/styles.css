@@ -1408,8 +1408,10 @@ a {
   min-height: 100dvh;
   display: flex;
   align-items: center;
+  flex-direction: column;
   justify-content: center;
-  padding: 24px;
+  gap: 22px;
+  padding: 96px 24px 48px;
   position: relative;
   background-color: #faf5ee;
   background-image: 
@@ -1422,7 +1424,7 @@ a {
 
 .sign-in-card-neo {
   width: 100%;
-  max-width: 440px;
+  max-width: 480px;
   background: #ffffff;
   border: 2.5px solid var(--ink);
   box-shadow: 8px 8px 0 var(--ink);
@@ -1433,21 +1435,19 @@ a {
   z-index: 10;
 }
 
-.sign-in-mascot-wrap {
-  margin-bottom: 12px;
+/* Andar greets you above the card (Robot.jsx), the same width as the card. */
+.sign-in-hello {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4rem;
+  width: 100%;
+  max-width: 480px;
 }
-
-.sign-in-badge {
-  display: inline-block;
-  font-family: var(--display);
-  font-size: 0.85rem;
-  font-weight: 800;
-  background: var(--sunny);
-  border: 1.5px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
-  padding: 3px 12px;
-  border-radius: 999px;
-  margin-bottom: 12px;
+.sign-in-hello .bot-bubble {
+  flex: 1;
+  min-width: 0;
+  min-height: 3.6rem;
+  font-size: 1rem;
 }
 
 .sign-in-title {
@@ -1534,6 +1534,10 @@ a {
 }
 
 .sign-in-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
   background: #fee2e2;
   border: 1.5px solid #ef4444;
   color: #991b1b;
@@ -1544,10 +1548,9 @@ a {
   margin-bottom: 16px;
 }
 
-.sign-in-footer-note {
-  margin-top: 20px;
-  font-family: var(--mono);
-  font-size: 0.75rem;
+.sign-in-note {
+  margin: 18px 0 0;
+  font-size: 0.85rem;
   color: var(--ink-soft);
 }
 
