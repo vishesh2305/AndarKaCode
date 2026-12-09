@@ -812,6 +812,30 @@
   cursor: pointer;
 }
 @keyframes dock-in { from { transform: translateY(120%); } }
+/* memory (caching) */
+.lp-mem__ask { font: 700 1.1rem var(--display); margin: 0 0 0.9rem; }
+.lp-mem__rules { margin: 1.4rem 0 0; padding-left: 1.2rem; display: grid; gap: 0.45rem; font-weight: 600; color: var(--ink-soft); }
+.lp-mem { list-style: none; margin: 0; padding: 0.9rem; display: grid; gap: 0.7rem; }
+.lp-mem__row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 0.6rem;
+  padding: 0.7rem 0.85rem;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--white);
+  box-shadow: var(--hard-sm);
+  animation: pop-in 0.3s ease-out;
+}
+.lp-mem__row strong { font: 800 1.05rem var(--display); }
+.lp-mem__row small { grid-column: 1 / -1; font-weight: 600; }
+.lp-mem__row code { grid-column: 1 / -1; font: 0.78rem var(--mono); color: var(--ink-soft); }
+.lp-mem__badge { font: 700 0.8rem var(--mono); padding: 0.15rem 0.5rem; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); }
+.lp-mem__row--hit { background: #e4fbef; }
+.lp-mem__row--hit .lp-mem__badge { background: var(--mint); }
+.lp-mem__row--near { background: #fff6dd; }
+.lp-mem__row--near .lp-mem__badge { background: var(--sunny); }
+.lp-mem__row--miss .lp-mem__badge { background: var(--white); }
 
 /* ---------- small screens ---------- */
 @media (max-width: 960px) {

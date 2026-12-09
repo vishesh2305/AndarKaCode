@@ -4,7 +4,7 @@
 // The words are in ../landing.js; the robot is Robot.jsx; the look is ../landing.css.
 import { useCallback, useEffect, useRef, useState } from "react";
 import "../landing.css";
-import { CHECKS, FILES, FOUND, HELLO, PLAN_LINES, POKES, POWERS, QUESTIONS, RUN, SECTIONS, STATIONS, XRAY } from "../landing.js";
+import { CHECKS, FILES, FOUND, HELLO, MEMORY_CASES, MEMORY_PARTS, PLAN_LINES, POKES, POWERS, QUESTIONS, RUN, SECTIONS, STATIONS, XRAY } from "../landing.js";
 import { Bubble, Robot } from "./Robot.jsx";
 import { PowerIcon } from "./PowerIcon.jsx";
 import { Wordmark } from "./Wordmark.jsx";
@@ -545,6 +545,52 @@ function Download({ say }) {
   );
 }
 
+function Memory({ say }) {
+  const [pick, setPick] = useState(null);
+  const choose = (c) => {
+    setPick(c);
+    say(c.say, "proud");
+  };
+  const reused = pick ? MEMORY_PARTS.filter((p) => pick.parts[p.id][0] !== "miss").length : 0;
+  const badge = { hit: "✓ from memory", near: "≈ close match", miss: "AI works" };
+  return (
+    <div className="lp-split">
+      <div>
+        <p className="lp-mem__ask">You built an app and it reached READY. What do you build next?</p>
+        <div className="lp-ask__chips">
+          {MEMORY_CASES.map((c) => (
+            <button key={c.id} type="button" className={`lp-q${pick === c ? " lp-q--on" : ""}`} onClick={() => choose(c)} aria-pressed={pick === c}>
+              {c.label}
+            </button>
+          ))}
+        </div>
+        <ul className="lp-mem__rules">
+          <li>Only work from apps that passed every check is kept.</li>
+          <li>Each key is a hash of everything that could change the result. Change the prompt and the old work stops matching.</li>
+          <li>Your workspace's memory is yours. Big pieces are kept once, gzipped, named by their hash.</li>
+          <li>Reused code is still pressed in the sandbox. "Start fresh" skips memory.</li>
+        </ul>
+      </div>
+      <div className="lp-plan">
+        <div className="lp-plan__head">🧠 memory · {pick ? `${reused} of 3 reused` : "pick a build"}</div>
+        <ul className="lp-mem">
+          {MEMORY_PARTS.map((p) => {
+            const [state, why] = pick?.parts[p.id] ?? ["idle", p.what];
+            return (
+              <li key={`${p.id}-${pick?.id}`} className={`lp-mem__row lp-mem__row--${state}`}>
+                <strong>{p.title}</strong>
+                {state !== "idle" && <span className="lp-mem__badge">{badge[state]}</span>}
+                <small>{why}</small>
+                <code>{p.key}</code>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 function Powers({ say }) {
   const [flipped, setFlipped] = useState({});
   return (
@@ -632,6 +678,7 @@ const NAV = [
   ["map", "Cloud"],
   ["checks", "Test"],
   ["download", "Download"],
+  ["memory", "Memory"],
   ["ask", "Ask"],
 ];
 
@@ -770,6 +817,10 @@ export function LandingPage({ onOpenStudio, onNewProject }) {
 
       <Section id="download" kicker="Station 9 · Ready" color="lilac" title="A real project you own" sub={`Download a zip: your pages, an Express + MongoDB backend, its tests, a README with the evidence, and ${name}'s report.`}>
         <Download say={say} />
+      </Section>
+
+      <Section id="memory" kicker="Caching" color="mint" title="It never does the same work twice" sub="Readings, pages and button code from finished apps are kept. The next build reuses what matches, instead of asking the AI again.">
+        <Memory say={say} />
       </Section>
 
       <Section id="powers" kicker="And more" color="sky" title={`${name}'s other powers`}>
