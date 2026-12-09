@@ -2922,3 +2922,40 @@ a {
   color: var(--ink);
   user-select: none;
 }
+
+/* Header tooltips: what each control does, on hover or keyboard focus (Header.jsx data-tip). */
+.topbar [data-tip] {
+  position: relative;
+}
+.topbar [data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 50;
+  width: max-content;
+  max-width: 260px;
+  padding: 0.5rem 0.7rem;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--white);
+  box-shadow: 3px 3px 0 var(--sky);
+  font: 600 0.8rem/1.35 var(--body);
+  text-align: left;
+  white-space: pre-line;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+.topbar .brand-btn[data-tip]::after {
+  right: auto;
+  left: 0;
+}
+.topbar [data-tip]:hover::after,
+.topbar [data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.15s;
+}
