@@ -1,6 +1,7 @@
 // The landing page's guide: "Andar", a small robot that looks at the cursor, blinks, talks (its mouth
 // moves while its words are typed) and changes face with its mood. Pure SVG + CSS (landing.css .bot-*).
 import { useEffect, useRef, useState } from "react";
+import "../robot.css";
 
 export function Robot({ mood = "happy", talking = false, wave = false, size = 160, onClick, label = "Andar the robot" }) {
   const ref = useRef(null);
@@ -132,4 +133,33 @@ export function useTyped(text, onDone) {
     return () => clearInterval(timer);
   }, [text]);
   return shown;
+}
+
+// Out loud, with the browser's own voice: a little higher, like a small robot.
+export function speak(text) {
+  const synth = window.speechSynthesis;
+  if (!synth) return;
+  synth.cancel();
+  const words = new SpeechSynthesisUtterance(text.replace(/[^\p{L}\p{N}\s.,!?'%:/-]/gu, ""));
+  const voices = synth.getVoices();
+  words.voice = voices.find((v) => /en-IN/i.test(v.lang)) ?? voices.find((v) => /^en/i.test(v.lang)) ?? null;
+  words.pitch = 1.5;
+  words.rate = 1.05;
+  synth.speak(words);
+}
+
+/** Andar's speech bubble: the words typed out (read whole by screen readers). Remount it (key) for a new line. */
+export function Bubble({ text, onDone, side = "left" }) {
+  const shown = useTyped(text, onDone);
+  return (
+    <div className={`bot-bubble bot-bubble--${side}`}>
+      <p className="bot-sr" aria-live="polite">
+        {text}
+      </p>
+      <p aria-hidden="true">
+        {shown}
+        <span className="bot-caret" />
+      </p>
+    </div>
+  );
 }

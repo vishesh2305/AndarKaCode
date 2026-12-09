@@ -1,0 +1,222 @@
+/* Andar the robot and its speech bubble (Robot.jsx): on the landing page and in the Studio. */
+
+.bot-controls {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+/* ---------- the speech bubble ---------- */
+.bot-bubble {
+  position: relative;
+  background: var(--white);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  padding: 0.85rem 1rem;
+  box-shadow: 6px 6px 0 var(--ink);
+  min-height: 5.2rem;
+  font-size: 1.02rem;
+  animation: bubble-in 0.25s ease-out;
+}
+.bot-bubble p { margin: 0; }
+.bot-bubble--left::before,
+.bot-bubble--right::before {
+  content: "";
+  position: absolute;
+  bottom: 18px;
+  width: 18px;
+  height: 18px;
+  background: var(--white);
+  border: 3px solid var(--ink);
+  border-top: 0;
+  border-right: 0;
+}
+.bot-bubble--left::before { left: -12px; transform: rotate(45deg); }
+.bot-bubble--right::before { right: -12px; transform: rotate(-135deg); }
+.bot-caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  background: var(--bubblegum);
+  animation: caret 0.8s steps(1) infinite;
+}
+@keyframes caret { 50% { opacity: 0; } }
+@keyframes bubble-in { from { transform: scale(0.96); opacity: 0.4; } }
+
+/* ---------- Andar the robot ---------- */
+.bot {
+  display: block;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: default;
+}
+button.bot { cursor: pointer; }
+button.bot:hover .bot-float { animation-duration: 1.1s; }
+button.bot:active svg { transform: scale(0.94) rotate(-4deg); }
+.bot svg { overflow: visible; transition: transform 0.15s; }
+.bot-float {
+  animation: bot-float 3.2s ease-in-out infinite;
+}
+@keyframes bot-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+.bot-shadow {
+  fill: rgba(31, 37, 71, 0.18);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bot-shadow 3.2s ease-in-out infinite;
+}
+@keyframes bot-shadow { 50% { transform: scaleX(0.8); } }
+.bot-jet {
+  fill: var(--bubblegum);
+  stroke: var(--ink);
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: bot-jet 0.18s ease-in-out infinite alternate;
+}
+@keyframes bot-jet { to { transform: scaleY(0.65); } }
+.bot-bulb { fill: var(--bubblegum); animation: bot-bulb 1.6s ease-in-out infinite; }
+.bot--think .bot-bulb { fill: var(--sunny); animation-duration: 0.5s; }
+.bot--proud .bot-bulb,
+.bot--happy .bot-bulb { fill: var(--mint); }
+.bot--worried .bot-bulb { fill: var(--lilac); }
+.bot--wow .bot-bulb { fill: var(--sky); animation-duration: 0.35s; }
+@keyframes bot-bulb { 50% { opacity: 0.45; } }
+.bot-eye { fill: var(--mint); }
+.bot-line { fill: none; stroke: var(--mint); stroke-width: 4; stroke-linecap: round; }
+.bot-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bot-blink 4.5s infinite;
+}
+@keyframes bot-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+.bot-mouth-talk {
+  fill: var(--bubblegum);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bot-talk 0.16s ease-in-out infinite alternate;
+}
+@keyframes bot-talk { from { transform: scaleY(0.25); } to { transform: scaleY(1.15); } }
+.bot-led { stroke: var(--ink); stroke-width: 2.5; animation: bot-led 1.2s steps(1) infinite; }
+.bot-led--1 { fill: var(--bubblegum); }
+.bot-led--2 { fill: var(--sunny); animation-delay: 0.4s; }
+.bot-led--3 { fill: var(--sky); animation-delay: 0.8s; }
+.bot--talking .bot-led { animation-duration: 0.4s; }
+@keyframes bot-led { 50% { fill: #ffffff; } }
+.bot-arm { transform-box: view-box; }
+.bot-arm--left { transform-origin: 58px 153px; }
+.bot-arm--right { transform-origin: 142px 153px; }
+.bot--talking .bot-arm--left { animation: arm-talk 0.9s ease-in-out infinite alternate; }
+.bot--wave .bot-arm--right,
+.bot--proud .bot-arm--right { animation: arm-wave 0.55s ease-in-out infinite alternate; }
+.bot--think .bot-arm--right { transform: rotate(-115deg); }
+.bot--wow .bot-arm--left { transform: rotate(50deg); }
+.bot--wow .bot-arm--right { transform: rotate(-50deg); }
+@keyframes arm-wave { from { transform: rotate(-40deg); } to { transform: rotate(-95deg); } }
+@keyframes arm-talk { from { transform: rotate(8deg); } to { transform: rotate(-14deg); } }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .bot *,
+  .bot-bubble,
+  .bot-caret {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+.bot-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  margin: 0;
+}
+
+/* Step D2: Andar in the Studio, above the metro line */
+.andar-studio {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin: 0.4rem 0 1rem;
+}
+.andar-studio__talk {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  flex: 1;
+  min-width: 0;
+  max-width: 46rem;
+}
+.andar-studio .bot-bubble {
+  min-height: 3.6rem;
+  font-size: 1rem;
+}
+.andar-studio--party .bot-bubble {
+  background: #eafff4;
+  animation: party 0.5s ease-in-out 3 alternate;
+}
+@keyframes party { to { transform: rotate(-1.2deg) scale(1.02); } }
+.andar-btn {
+  font: 700 0.82rem/1 var(--display);
+  color: var(--ink);
+  background: var(--white);
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  padding: 0.4rem 0.65rem;
+  box-shadow: 2px 2px 0 var(--ink);
+  cursor: pointer;
+}
+.andar-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+.andar-btn--on { background: var(--mint); }
+.andar-peek {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0 0 0.8rem;
+  font: 700 0.85rem var(--display);
+  color: var(--ink);
+  background: var(--white);
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.1rem 0.8rem 0.1rem 0.3rem;
+  box-shadow: 2px 2px 0 var(--ink);
+  cursor: pointer;
+}
+
+/* Step D2: confetti when the watched build becomes READY */
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  pointer-events: none;
+}
+.confetti i {
+  position: absolute;
+  top: -20px;
+  width: 10px;
+  height: 16px;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  animation: confetti-fall linear forwards;
+}
+.confetti i.confetti-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+@keyframes confetti-fall {
+  to { transform: translate(var(--drift), 105vh) rotate(var(--spin)); }
+}
