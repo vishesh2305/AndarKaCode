@@ -11,6 +11,7 @@ import { checkText } from "./guard/text.js";
 import { partOf, pickerPage, styleSelector } from "./fix/index.js";
 import { generatedPageHeaders, rateLimit, sameSiteChanges, securityHeaders } from "./security.js";
 import { slotsOf } from "./keys/slots.js";
+import { laptopHealth } from "./presence.js";
 import { Workspace } from "./models/workspace.js";
 import { loadConfig } from "./config.js";
 import { connectDb, isDbConnected } from "./db.js";
@@ -99,8 +100,11 @@ app.get("/readyz", (_req, res) => {
   res.status(status).json(body);
 });
 
+// Step C: with the laptop on the queues (PAGE_LANE=queue), its services' "alive" rows say how it is; and the
+// UI offers only the modes this server has (MODES), starting on DEFAULT_MODE.
 app.get("/api/health", async (_req, res) => {
-  res.json({ db: isDbConnected(), gateway: await gatewayHealth() });
+  const laptop = config.pageLane === "queue" && isDbConnected() ? await laptopHealth().catch(() => null) : null;
+  res.json({ db: isDbConnected(), gateway: await gatewayHealth(), ...(laptop && { laptop }), modes: MODES, defaultMode: DEFAULT_MODE });
 });
 
 // Step 29: sign-in. With AUTH=on every /api route below needs a session; with AUTH=off nothing changes.
@@ -153,7 +157,7 @@ app.post("/api/projects", upload.array("image", MAX_SCREENSHOTS), async (req, re
   if (!files.length) return res.status(400).json({ error: 'Send PNG, JPEG or WebP files in "image" fields' });
 
   const mode = req.body.mode ?? DEFAULT_MODE;
-  if (!MODES.includes(mode)) return res.status(400).json({ error: 'mode must be "local", "cloud" or "auto"' });
+  if (!MODES.includes(mode)) return res.status(400).json({ error: `mode must be one of ${MODES.join(", ")} on this server` });
 
   // Step 53a: the brief (what the screenshots can't show) passes the guardrails before anything is kept.
   const brief = String(req.body.brief ?? "").trim();

@@ -1,5 +1,5 @@
 import React from "react";
-import { gatewayLight } from "../gateway-light.js";
+import { gpuLight } from "../gateway-light.js";
 
 // Custom vector SVGs (clean 2.2px stroke, no emojis)
 const MacServerIcon = () => (
@@ -66,7 +66,7 @@ function HardwareLight({ icon, label, ok, detail }) {
 }
 
 export function Header({ health, user, onSignOut, onKeys, onReport, onToggleLanding }) {
-  const { ok: gpuReady, detail: gpuDetail } = gatewayLight(health?.gateway);
+  const { ok: gpuReady, detail: gpuDetail } = gpuLight(health);
   const displayName = user?.name ?? user?.email ?? "";
   const initial = displayName.trim().charAt(0).toUpperCase() || "U";
 

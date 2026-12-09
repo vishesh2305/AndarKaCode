@@ -10,3 +10,18 @@ export function gatewayLight(gw) {
     detail: `${pages}, GPU model ${gw.ollamaUp ? "up" : "down"}, ${gw.queueLength ?? 0} job(s) waiting`,
   };
 }
+
+// Step C: in the cloud setup the laptop works through the queues, so its light is its services' last
+// "alive" (GET /api/health laptop): the ui-worker draws pages, the verifier checks apps.
+const ago = (s) => (s < 120 ? `${s} s` : s < 7200 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`);
+export function laptopLight({ uiWorker, verifier }) {
+  const part = (name, row) => (!row ? `${name} never seen` : row.up ? `${name} up` : `${name} not seen for ${ago(row.secondsAgo)}`);
+  const models = uiWorker?.up ? `, GPU model ${uiWorker.ollamaUp ? "up" : "down (pages use Gemini)"}` : "";
+  return {
+    ok: Boolean(uiWorker?.up && verifier?.up && uiWorker.ollamaUp),
+    detail: `${part("Page drawer", uiWorker)}${models}, ${part("app checker", verifier)}`,
+  };
+}
+
+/** The Windows GPU light: the laptop's services when the server reports them, else the Gateway. */
+export const gpuLight = (health) => (health?.laptop ? laptopLight(health.laptop) : gatewayLight(health?.gateway));

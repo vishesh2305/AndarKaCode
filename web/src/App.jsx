@@ -256,7 +256,7 @@ function Builder({ user, onSignOut, onGoLanding, initialCreating }) {
             {showKeys ? (
               <Keys />
             ) : showForm ? (
-              <NewProject onCreated={(id) => (api.projects().then(setProjects), select(id))} />
+              <NewProject modes={health?.modes} defaultMode={health?.defaultMode} onCreated={(id) => (api.projects().then(setProjects), select(id))} />
             ) : !project ? (
               <p className="empty">Loading…</p>
             ) : (

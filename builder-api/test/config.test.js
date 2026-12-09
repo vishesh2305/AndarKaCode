@@ -65,6 +65,15 @@ describe("checkConfig: what is refused", () => {
     assert.match(problemsOf({ DEFAULT_MODE: "clod" })[0], /DEFAULT_MODE.*local, cloud, auto.*"clod"/);
   });
 
+  it("MODES: the modes this server offers (Step C), all three by default", () => {
+    assert.deepEqual(checkConfig({}).config.modes, ["local", "cloud", "auto"]);
+    const { config, problems } = checkConfig({ MODES: "auto, cloud", DEFAULT_MODE: "auto" });
+    assert.deepEqual(problems, []);
+    assert.deepEqual(config.modes, ["auto", "cloud"]);
+    assert.match(problemsOf({ MODES: "auto,clod", DEFAULT_MODE: "auto" })[0], /MODES.*local, cloud, auto.*"auto,clod"/);
+    assert.match(problemsOf({ MODES: "auto,cloud" })[0], /DEFAULT_MODE.*one of MODES \(auto, cloud\); it is "local"/);
+  });
+
   it("cloud as the default mode without a Gemini key", () => {
     assert.match(problemsOf({ DEFAULT_MODE: "cloud" })[0], /DEFAULT_MODE=cloud needs GEMINI_API_KEY/);
   });

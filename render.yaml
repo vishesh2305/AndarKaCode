@@ -24,6 +24,8 @@ services:
         value: queue # pages are drawn by the laptop's ui-worker
       - key: DEFAULT_MODE
         value: auto # local models where they answer (the laptop), Gemini where they don't (this server)
+      - key: MODES
+        value: auto,cloud # Step C: no Local here: this server has no Ollama, so reading would fail
       - key: AUTH
         value: "on"
       - key: TRUST_PROXY

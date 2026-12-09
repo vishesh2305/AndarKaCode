@@ -10,6 +10,7 @@ import { loadConfig } from "./config.js";
 import { connectDb, isDbConnected } from "./db.js";
 import { readiness } from "./health.js";
 import { log } from "./log.js";
+import { announce } from "./presence.js";
 import { runBoxJob } from "./verify/lane.js";
 import { buildSandboxImage } from "./verify/sandbox.js";
 
@@ -74,6 +75,7 @@ if (config.sandbox.mode === "docker") {
   log.info("SANDBOX=process: generated apps run as processes on this computer (development only)");
 }
 for (let i = 0; i < PARALLEL; i++) work();
+announce({ role: "verifier", worker: WORKER }); // Step C: the Windows GPU light
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => {
