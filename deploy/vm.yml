@@ -1,0 +1,79 @@
+# Phase 1: everything on one Linux VM, no laptop. Every service of docker-compose.yml (api, orchestrator,
+# verifier, ui-worker, preview) on one machine, on MongoDB Atlas (the data Render used), behind Caddy (HTTPS).
+# Pages are drawn by the ui-worker on cloud models, apps are checked by the verifier in gVisor sandboxes, and
+# live previews are back. The web app stays on Vercel: web/vercel.json sends /api and /auth to API_HOST.
+# Set up a fresh VM with deploy/vm-setup.sh, which ends with:
+#   docker compose -f deploy/docker-compose.yml -f deploy/vm.yml --env-file deploy/.env up -d --build
+# Settings: deploy/.env (copy deploy/vm.env.example; never commit it). Put the VM in the same region as Atlas
+# (Mumbai): the services talk to each other only through MongoDB, so every millisecond to it is felt.
+
+x-vm-env: &vm-env
+  MONGODB_URI: ${MONGODB_URI:?MONGODB_URI (Atlas) is missing in deploy/.env}
+  STORAGE: mongo # screenshots and built files stay in Atlas, as on Render, so existing projects keep working
+  DEFAULT_MODE: ${DEFAULT_MODE:-cloud}
+  MODES: ${MODES:-cloud} # no Ollama on this VM: Local or Auto would send reading to a model that is not there
+  PAGE_LANE: queue # the ui-worker below draws the pages (no Gateway, no laptop)
+
+services:
+  mongo:
+    profiles: !override [local-db] # Atlas instead: this container starts only with --profile local-db
+
+  api:
+    depends_on: !reset {}
+    environment:
+      <<: *vm-env
+      PREVIEW_ORIGIN: https://${PREVIEW_HOST:?PREVIEW_HOST is missing in deploy/.env}
+      AUTH: ${AUTH:-on}
+      PUBLIC_URL: ${PUBLIC_URL:?PUBLIC_URL (the Vercel address) is missing in deploy/.env}
+      TRUST_PROXY: "2" # Vercel, then Caddy
+      FREE_BUILDS: ${FREE_BUILDS:-5}
+      PRO_BUILDS: ${PRO_BUILDS:-50}
+
+  orchestrator:
+    depends_on: !reset {}
+    environment:
+      <<: *vm-env
+      VERIFY_LANE: queue
+      FREE_BUILDS: ${FREE_BUILDS:-5}
+      PRO_BUILDS: ${PRO_BUILDS:-50}
+
+  verifier:
+    depends_on: !reset {}
+    environment:
+      <<: *vm-env
+      SANDBOX: docker
+      SANDBOX_REACH: network
+      SANDBOX_RUNTIME: ${SANDBOX_RUNTIME:-runsc} # gVisor, installed by deploy/vm-setup.sh
+
+  ui-worker:
+    depends_on: !reset {}
+    environment:
+      <<: *vm-env
+      UI_PARALLEL: ${UI_PARALLEL:-4}
+      PLACEMENT_MS: ${PLACEMENT_MS:-20} # Atlas is a few ms away in the same region; warn past 20
+
+  preview:
+    depends_on: !reset {}
+    environment:
+      <<: *vm-env
+      PREVIEW_PORT: "4001"
+      SANDBOX: docker
+      SANDBOX_REACH: network
+      SANDBOX_RUNTIME: ${SANDBOX_RUNTIME:-runsc} # gVisor, installed by deploy/vm-setup.sh
+
+  # The only service open to the internet: HTTPS for the API (through Vercel) and the previews (browsers
+  # directly, on a site of their own). Certificates come from Let's Encrypt on first start.
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [api, preview]
+    ports: ["80:80", "443:443"]
+    environment:
+      API_HOST: ${API_HOST:?API_HOST is missing in deploy/.env}
+      PREVIEW_HOST: ${PREVIEW_HOST:?PREVIEW_HOST is missing in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+
+volumes:
+  caddy-data:

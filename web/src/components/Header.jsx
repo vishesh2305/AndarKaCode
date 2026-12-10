@@ -101,7 +101,7 @@ export function Header({ health, user, onSignOut, onKeys, onReport, onToggleLand
         <HardwareLight
           icon={<GpuChipIcon />}
           label="GPU"
-          what="The laptop that draws your pages and checks your apps. Green: ready."
+          what="The workers that draw your pages and check your apps. Green: ready."
           ok={gpuReady}
           detail={gpuDetail}
         />
