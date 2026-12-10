@@ -19,6 +19,7 @@ import { finishedNow, pageTitle } from "./build.js";
 import { justReady } from "./studio-andar.js";
 import { Confetti, StudioAndar } from "./components/StudioAndar.jsx";
 import { DemoCheck } from "./components/DemoCheck.jsx";
+import { DEMO } from "./demo-mode.js";
 import { pipelineStatus } from "./pipeline.js";
 import { signInView } from "./sign-in.js";
 
@@ -66,7 +67,7 @@ function readHash() {
   const signin = kind === "signin" || hash === "#signin" || hash === "#/signin";
   const creating = kind === "new";
   const keys = kind === "keys";
-  const demo = kind === "demo"; // Step D3: the demo checklist
+  const demo = DEMO && kind === "demo"; // Step D3: the demo checklist (demo mode only)
   const selectedId = kind === "p" ? id ?? null : null;
   const studio = kind === "studio" || creating || keys || demo || Boolean(selectedId);
   return {
