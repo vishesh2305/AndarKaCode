@@ -1,0 +1,10 @@
+# Phase 1: HTTPS in front of the VM's two public services (deploy/vm.yml). The hosts come from deploy/.env.
+{$API_HOST} {
+	encode gzip
+	reverse_proxy api:4000
+}
+
+# Live previews: a site of their own, so a generated app can never read the main site's cookies (Step 34).
+{$PREVIEW_HOST} {
+	reverse_proxy preview:4001
+}

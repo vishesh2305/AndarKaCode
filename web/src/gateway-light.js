@@ -14,14 +14,16 @@ export function gatewayLight(gw) {
 // Step C: in the cloud setup the laptop works through the queues, so its light is its services' last
 // "alive" (GET /api/health laptop): the ui-worker draws pages, the verifier checks apps.
 const ago = (s) => (s < 120 ? `${s} s` : s < 7200 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`);
-export function laptopLight({ uiWorker, verifier }) {
+// Phase 1: on a server that offers only cloud models (MODES=cloud, the VM) no GPU model is expected.
+export function laptopLight({ uiWorker, verifier }, needsGpu = true) {
   const part = (name, row) => (!row ? `${name} never seen` : row.up ? `${name} up` : `${name} not seen for ${ago(row.secondsAgo)}`);
-  const models = uiWorker?.up ? `, GPU model ${uiWorker.ollamaUp ? "up" : "down (pages use Gemini)"}` : "";
+  const models = uiWorker?.up && needsGpu ? `, GPU model ${uiWorker.ollamaUp ? "up" : "down (pages use Gemini)"}` : "";
   return {
-    ok: Boolean(uiWorker?.up && verifier?.up && uiWorker.ollamaUp),
+    ok: Boolean(uiWorker?.up && verifier?.up && (uiWorker.ollamaUp || !needsGpu)),
     detail: `${part("Page drawer", uiWorker)}${models}, ${part("app checker", verifier)}`,
   };
 }
 
 /** The Windows GPU light: the laptop's services when the server reports them, else the Gateway. */
-export const gpuLight = (health) => (health?.laptop ? laptopLight(health.laptop) : gatewayLight(health?.gateway));
+export const gpuLight = (health) =>
+  health?.laptop ? laptopLight(health.laptop, !health.modes || health.modes.some((m) => m !== "cloud")) : gatewayLight(health?.gateway);

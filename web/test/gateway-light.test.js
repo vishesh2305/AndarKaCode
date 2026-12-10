@@ -52,6 +52,12 @@ describe("laptopLight and gpuLight: the laptop on the queues", () => {
     assert.match(laptopLight({ uiWorker: ui, verifier: null }).detail, /app checker never seen/);
   });
 
+  it("on a cloud-only server (the VM, no Ollama) is green with both services up, and names no GPU model", () => {
+    const health = { modes: ["cloud"], laptop: { uiWorker: { ...ui, ollamaUp: false }, verifier: checker } };
+    assert.deepEqual(gpuLight(health), { ok: true, detail: "Page drawer up, app checker up" });
+    assert.equal(gpuLight({ ...health, modes: ["auto", "cloud"] }).ok, false);
+  });
+
   it("uses the laptop when the server reports it, else the Gateway", () => {
     assert.equal(gpuLight({ laptop: { uiWorker: ui, verifier: checker }, gateway: { reachable: false } }).ok, true);
     assert.equal(gpuLight({ gateway: { reachable: false, error: "x" } }).ok, false);
